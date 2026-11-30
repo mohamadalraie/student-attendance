@@ -22,161 +22,162 @@ import { PeriodStatsResponse, PeriodStudentStat } from '../types';
     const [displayed, setDisplayed] = useState(value);
     const prevRef = useRef(value);
 
-    useEffect(() => {
-      const start = prevRef.current;
-      prevRef.current = value;
-      if (value === start) return;
+      useEffect(() => {
+        const start = prevRef.current;
+        prevRef.current = value;
+        if (value === start) return;
 
-      const diff = value - start;
-      const duration = 550;
-      const startTime = performance.now();
-      let raf = 0;
+        const diff = value - start;
+        const duration = 550;
+        const startTime = performance.now();
+        let raf = 0;
 
           const tick = (now: number) => {
             const t = Math.min((now - startTime) / duration, 1);
-            // easeOutCubic
             const eased = 1 - Math.pow(1 - t, 3);
             setDisplayed(Math.round(start + diff * eased));
             if (t < 1) {
               raf = requestAnimationFrame(tick);
             }
-    };
+          };
 
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
+          raf = requestAnimationFrame(tick);
+          return () => cancelAnimationFrame(raf);
+        }, [value]);
 
-  return <span className={className}>{displayed.toLocaleString('ar-SA')}</span>;
-}
+      return <span className={className}>{displayed.toLocaleString('ar-SA')}</span>;
+    }
 
 /** Today's Arabic date - compact for 16:9 fit */
 function ArabicFullDate({ dateStr }: { dateStr: string }) {
-  if (!dateStr) return null;
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
+        if (!dateStr) return null;
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
 
-  const weekday = dt.toLocaleDateString('ar-SA', {
-    weekday: 'long',
-    timeZone: 'UTC',
-  });
-  const day = dt.toLocaleDateString('ar-SA', {
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-  const month = dt.toLocaleDateString('ar-SA', {
-    month: 'long',
-    timeZone: 'UTC',
-  });
-  const year = dt.toLocaleDateString('ar-SA', {
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+        const weekday = dt.toLocaleDateString('ar-SA', {
+          weekday: 'long',
+          timeZone: 'UTC',
+        });
+        const day = dt.toLocaleDateString('ar-SA', {
+          day: 'numeric',
+          timeZone: 'UTC',
+        });
+        const month = dt.toLocaleDateString('ar-SA', {
+          month: 'long',
+          timeZone: 'UTC',
+        });
+        const year = dt.toLocaleDateString('ar-SA', {
+          year: 'numeric',
+          timeZone: 'UTC',
+        });
 
-  return (
-        <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
-          <span className="text-base font-semibold text-sky-300 lg:text-lg">
-            {weekday}
-          </span>
-          <span className="text-2xl font-black tracking-tight text-white drop-shadow lg:text-3xl">
-            {day} {month} {year}
-        </span>
-    </div>
-  );
+        return (
+            <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+              <span className="text-base font-semibold text-sky-300 lg:text-lg">
+                {weekday}
+              </span>
+              <span className="text-2xl font-black tracking-tight text-white drop-shadow lg:text-3xl">
+                {day} {month} {year}
+              </span>
+            </div>
+            );
 }
 
-/** Student row in the auto-scrolling list */
-  function StudentRow({
-    student,
-    maxDays,
-  }: {
-    student: PeriodStudentStat;
-    maxDays: number;
-  }) {
-    const pct =
-      maxDays > 0
-        ? Math.min(100, Math.round((student.daysInPeriod / maxDays) * 100))
-        : 0;
-    const initials = student.name
-      .split(' ')
-      .map((w) => w[0])
-      .slice(0, 2)
-      .join('');
+            /** Student row in the auto-scrolling list */
+            function StudentRow({
+              student,
+              maxDays,
+}: {
+              student: PeriodStudentStat;
+            maxDays: number;
+}) {
+  const pct =
+    maxDays > 0
+            ? Math.min(100, Math.round((student.daysInPeriod / maxDays) * 100))
+            : 0;
+            const initials = student.name
+            .split(' ')
+    .map((w) => w[0])
+            .slice(0, 2)
+            .join('');
 
-    const avatarGrad = student.presentToday
-      ? 'from-emerald-400 to-teal-600'
-      : 'from-sky-500 to-blue-600';
+            const avatarGrad = student.presentToday
+            ? 'from-emerald-400 to-teal-600'
+            : 'from-sky-500 to-blue-600';
 
-    const barGrad =
-      pct >= 75
-        ? 'from-emerald-400 to-cyan-400'
-        : 'from-sky-400 to-blue-500';
+            const barGrad =
+    pct >= 75
+            ? 'from-emerald-400 to-cyan-400'
+            : 'from-sky-400 to-blue-500';
 
-    return (
-      <div
-                ? 'bg-emerald-500/15 ring-1 ring-emerald-400/35'
-                : 'bg-blue-900/25 ring-1 ring-sky-300/10'
-            }`}
-    >
-      {/* Avatar */}
-      <div
-        className={`flex h - 9 w - 9 shrink - 0 items - center justify - center rounded - full bg - gradient - to - br ${ avatarGrad } text - xs font - bold text - white shadow - sm`}
-      >
-        {initials}
-      </div>
-
-      {/* Info */}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-white">
-          {student.name}
-        </p>
-        <div className="mt-1 flex items-center gap-2">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+            return (
             <div
-              className={`h - full rounded - full bg - gradient - to - r ${ barGrad } transition - all duration - 700`}
-              style={{
-                width: `${ Math.max(pct, student.daysInPeriod > 0 ? 8 : 0) }% `,
-              }}
-            />
-          </div>
-          <span className="shrink-0 text-xs font-medium text-sky-200/75">
-            {student.daysInPeriod} يوم
-          </span>
-        </div>
-      </div>
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2 transition-colors ${student.presentToday
+                  ? 'bg-emerald-500/15 ring-1 ring-emerald-400/35'
+                  : 'bg-blue-900/25 ring-1 ring-sky-300/10'
+                }`}
+            >
+              {/* Avatar */}
+              <div
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarGrad} text-xs font-bold text-white shadow-sm`}
+              >
+                {initials}
+              </div>
 
-      {/* Status badge */}
-      <div
-      className = {`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${student.presentToday
-            ? 'bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/30'
-            : 'bg-white/10 text-sky-100/50'
-        }`
-    }
+              {/* Info */}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">
+                  {student.name}
+                </p>
+                <div className="mt-1 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={`h-full rounded-full bg-gradient-to-r ${barGrad} transition-all duration-700`}
+                      style={{
+                        width: `${Math.max(pct, student.daysInPeriod > 0 ? 8 : 0)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="shrink-0 text-xs font-medium text-sky-200/75">
+                    {student.daysInPeriod} يوم
+                  </span>
+                </div>
+              </div>
+
+              {/* Status badge */}
+              <div
+        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${student.presentToday
+                    ? 'bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-white/10 text-sky-100/50'
+        }`}
       >
-    { student.presentToday ? '✓ حاضر' : 'لم يحضر' }
+        { student.presentToday ? '✓ حاضر' : 'لم يحضر' }
       </div >
     </div >
   );
-  }
+}
 
-  /** Compact Stat Card for 2x2 grid */
-  function StatCard({
-    icon,
-    label,
-    value,
-    sub,
-    highlight,
-  }: {
-    icon: React.ReactNode;
-    label: string;
-    value: React.ReactNode;
-    sub?: string;
-    highlight?: boolean;
-  }) {
-    return (
-      <div
-                ? 'bg-gradient-to-br from-sky-500/25 to-blue-700/35 ring-1 ring-sky-400/40'
-                : 'bg-blue-950/60 ring-1 ring-sky-300/15'
-            }`}
+/** Compact Stat Card for 2x2 grid */
+function StatCard({
+  icon,
+  label,
+  value,
+  sub,
+  highlight,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+  sub?: string;
+  highlight?: boolean;
+}) {
+  return (
+    <div
+      className={`flex flex - col justify - between rounded - 2xl p - 3.5 ${
+  highlight
+    ? 'bg-gradient-to-br from-sky-500/25 to-blue-700/35 ring-1 ring-sky-400/40'
+    : 'bg-blue-950/60 ring-1 ring-sky-300/15'
+} `}
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-[11px] font-medium leading-snug text-sky-200/75">
@@ -269,7 +270,7 @@ export function DisplayScreen() {
     stats.totalStudents > 0
       ? Math.round((stats.todayPresentCount / stats.totalStudents) * 100)
       : 0;
-  const marqueeDuration = `${Math.max(25, stats.students.length * 1.4)} s`;
+  const marqueeDuration = `${ Math.max(25, stats.students.length * 1.4) } s`;
 
   return (
     <div
@@ -302,10 +303,10 @@ export function DisplayScreen() {
           {/* Live Attendance Counter with Rich Animation */}
           <div
             className={`relative flex flex - 1 min - h - 0 flex - col items - center justify - center overflow - hidden rounded - 3xl bg - gradient - to - br from - blue - 600 / 50 via - blue - 800 / 55 to - sky - 900 / 60 p - 5 text - center shadow - 2xl transition - all duration - 500 ${
-      pulseKey > 0
-        ? 'ring-2 ring-cyan-300/70 shadow-[0_0_45px_rgba(56,189,248,0.35)]'
-        : 'ring-1 ring-sky-400/30'
-    } `}
+  pulseKey > 0
+    ? 'ring-2 ring-cyan-300/70 shadow-[0_0_45px_rgba(56,189,248,0.35)]'
+    : 'ring-1 ring-sky-400/30'
+} `}
           >
             {/* Expanding ripple burst on new check-in */}
             {pulseKey > 0 && (
@@ -384,10 +385,9 @@ export function DisplayScreen() {
             <StatCard
               icon={<Users className="h-4 w-4" />}
               label="الطلاب المشاركون"
-              value={`${ stats.studentsWhoAttendedCount } / ${stats.totalStudents}`
-  }
-  sub = "حضروا خلال الفترة"
-    />
+  value={ `${stats.studentsWhoAttendedCount} / ${stats.totalStudents}` }
+sub = "حضروا خلال الفترة"
+  />
             <StatCard
               icon={<TrendingUp className="h-4 w-4" />}
               label="متوسط الحضور اليومي"
@@ -403,48 +403,48 @@ export function DisplayScreen() {
           </div >
         </aside >
 
-        {/* ─── STUDENT LIST COLUMN (Continuous Infinite Marquee) ─── */}
-        <section className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-blue-950/45 ring-1 ring-sky-300/15 backdrop-blur-sm lg:col-span-7 xl:col-span-8">
-          <div className="flex shrink-0 items-center justify-between border-b border-sky-300/15 px-5 py-3">
-            <div className="flex items-center gap-2.5">
-              <UserCheck2 className="h-5 w-5 text-sky-300" />
-              <h2 className="text-base font-bold text-white">قائمة الطلاب</h2>
-            </div>
-            <span className="rounded-full bg-sky-500/20 px-3 py-0.5 text-xs font-bold text-sky-200 ring-1 ring-sky-400/25">
-              {stats.totalStudents} طالب
-            </span>
+  {/* ─── STUDENT LIST COLUMN (Continuous Infinite Marquee) ─── */ }
+  < section className = "flex min-h-0 flex-col overflow-hidden rounded-3xl bg-blue-950/45 ring-1 ring-sky-300/15 backdrop-blur-sm lg:col-span-7 xl:col-span-8" >
+    <div className="flex shrink-0 items-center justify-between border-b border-sky-300/15 px-5 py-3">
+      <div className="flex items-center gap-2.5">
+        <UserCheck2 className="h-5 w-5 text-sky-300" />
+        <h2 className="text-base font-bold text-white">قائمة الطلاب</h2>
+      </div>
+      <span className="rounded-full bg-sky-500/20 px-3 py-0.5 text-xs font-bold text-sky-200 ring-1 ring-sky-400/25">
+        {stats.totalStudents} طالب
+      </span>
+    </div>
+
+{/* Viewport for auto-scrolling list */ }
+<div
+  ref={viewportRef}
+  className="marquee-pause relative flex-1 min-h-0 overflow-hidden px-4 py-2"
+>
+      {stats.students.length === 0 ? (
+        <div className="flex h-full items-center justify-center text-sm text-sky-200/50">
+          لا يوجد طلاب مسجلون بعد
+        </div>
+      ) : (
+        <div
+          className={shouldScroll ? 'animate-marquee-vertical' : ''}
+          style={
+            {
+              '--marquee-duration': marqueeDuration,
+            } as React.CSSProperties
+          }
+        >
+          {/* Primary list (measured for overflow) */}
+          <div ref={singleListRef} className="space-y-2 pb-2">
+            {stats.students.map((student) => (
+              <StudentRow
+                key={student.id}
+                student={student}
+                maxDays={maxDays}
+              />
+            ))}
           </div>
 
-          {/* Viewport for auto-scrolling list */}
-          <div
-            ref={viewportRef}
-            className="marquee-pause relative flex-1 min-h-0 overflow-hidden px-4 py-2"
-          >
-              {stats.students.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-sky-200/50">
-                  لا يوجد طلاب مسجلون بعد
-                </div>
-              ) : (
-                <div
-                  className={shouldScroll ? 'animate-marquee-vertical' : ''}
-                  style={
-                    {
-                      '--marquee-duration': marqueeDuration,
-                    } as React.CSSProperties
-                  }
-                >
-                  {/* Primary list (measured for overflow) */}
-                  <div ref={singleListRef} className="space-y-2 pb-2">
-                    {stats.students.map((student) => (
-                      <StudentRow
-                        key={student.id}
-                        student={student}
-                        maxDays={maxDays}
-                      />
-                    ))}
-                  </div>
-
-                {/* Duplicate list for seamless infinite loop */}
+              {/* Duplicate list for seamless infinite loop */}
               {shouldScroll && (
                 <div className="space-y-2 pb-2" aria-hidden="true">
                   {stats.students.map((student) => (
@@ -455,10 +455,10 @@ export function DisplayScreen() {
                     />
                   ))}
                 </div>
-              )}
-            </div>
-            )}
+                )}
           </div>
+            )}
+        </div>
         </section>
       </div>
     </div >
