@@ -21,6 +21,7 @@ import {
 import { api } from '../api/client';
 import { ImportPreviewResponse, SettingsResponse, StudentListItem } from '../types';
 import { matchesArabicQuery } from '../utils/arabic';
+import { BulkAttendanceSection } from './BulkAttendanceSection';
 import { StudentAvatar } from './StudentAvatar';
 
 interface StudentsManagerViewProps {
@@ -35,6 +36,9 @@ export function StudentsManagerView({
   onNotify,
 }: StudentsManagerViewProps) {
   const [students, setStudents] = useState<StudentListItem[]>([]);
+  const [serverToday, setServerToday] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -67,6 +71,7 @@ export function StudentsManagerView({
     try {
       const res = await api.getStudents();
       setStudents(res.students);
+      if (res.today) setServerToday(res.today);
     } catch (err) {
       onNotify(
         'error',
@@ -343,6 +348,17 @@ export function StudentsManagerView({
           <p className="mt-2 text-xs text-slate-400">جاري تحميل الإعدادات...</p>
         )}
       </section>
+
+      {/* Bulk Attendance By Date */}
+      <BulkAttendanceSection
+        key={serverToday}
+        defaultDate={serverToday}
+        onAttendanceImported={() => {
+          loadStudents();
+          onStudentsChanged();
+        }}
+        onNotify={onNotify}
+      />
 
       {/* Import & Add Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

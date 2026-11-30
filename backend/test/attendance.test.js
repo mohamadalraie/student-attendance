@@ -27,8 +27,24 @@ function createMockPrisma() {
     _students: students,
     _records: records,
     student: {
-      findMany: async ({ select } = {}) =>
-        students.map((s) => (select?.name ? { name: s.name } : { ...s })),
+      findMany: async ({ where, select } = {}) => {
+        let rows = students;
+        if (where?.id?.in) {
+          const set = new Set(where.id.in);
+          rows = rows.filter((s) => set.has(s.id));
+        }
+        if (where?.name?.in) {
+          const set = new Set(where.name.in);
+          rows = rows.filter((s) => set.has(s.name));
+        }
+        return rows.map((s) => {
+          if (!select) return { ...s };
+          const obj = {};
+          if (select.id) obj.id = s.id;
+          if (select.name) obj.name = s.name;
+          return obj;
+        });
+      },
       findUnique: async ({ where }) =>
         students.find((s) => s.id === where.id) || null,
       count: async () => students.length,
@@ -88,9 +104,33 @@ function createMockPrisma() {
           .map((r) => ({ ...r }));
       },
       count: async ({ where } = {}) =>
-        records.filter((r) =>
-          where?.studentId !== undefined ? r.studentId === where.studentId : true,
-        ).length,
+      records.filter((r) => {
+        if (where?.studentId !== undefined && r.studentId !== where.studentId)
+          return false;
+        if (where?.date !== undefined && r.date !== where.date) return false;
+        return true;
+      }).length,
+      createMany: async ({ data, skipDuplicates }) => {
+        let count = 0;
+        for (const row of data) {
+          if (
+            skipDuplicates &&
+            records.some(
+              (r) => r.studentId === row.studentId && r.date === row.date,
+            )
+          ) {
+            continue;
+          }
+          records.push({
+            id: nextRecordId++,
+            studentId: row.studentId,
+            date: row.date,
+            markedAt: new Date(),
+          });
+          count += 1;
+        }
+        return { count };
+      },
       groupBy: async ({ by, where }) => {
         const field = by[0];
         const filtered = records.filter((r) => {
@@ -289,5 +329,38 @@ test('CalendarService and StudentCalendar return accurate counts and read-only l
   assert.deepEqual(studentCal.presentDates, [todayRes.date]);
   assert.equal(studentCal.stats.yearPresentCount, 1);
   assert.equal(studentCal.stats.presentToday, true);
+});
+
+test('AttendanceService previews and confirms bulk attendance for a specific date', async () => {
+  const prisma = createMockPrisma();
+  const studentsService = new StudentsService(prisma);
+  const attendanceService = new AttendanceService(prisma);
+
+  await studentsService.confirmImport(['أحمد محمد', 'سارة خالد']);
+
+  // Normalized Arabic matching ("احمد محمد" matches "أحمد محمد"), plus 1 missing student
+  const preview = await attendanceService.previewBulkAttendance(
+    '2026-11-28',
+    undefined,
+    'اسم الطالب\nاحمد محمد\nسارة خالد\nطالب جديد',
+    undefined,
+  );
+
+  assert.equal(preview.date, '2026-11-28');
+  assert.equal(preview.suggestedSkipHeader, true);
+  assert.equal(preview.matchedCount, 2);
+  assert.equal(preview.newMarkCount, 2);
+  assert.deepEqual(preview.unmatchedNames, ['طالب جديد']);
+
+  const confirmed = await attendanceService.confirmBulkAttendance(
+    '2026-11-28',
+    preview.matchedStudents.map((s) => s.id),
+    preview.unmatchedNames,
+  );
+
+  assert.equal(confirmed.date, '2026-11-28');
+  assert.equal(confirmed.createdStudentsCount, 1);
+  assert.equal(confirmed.markedCount, 3);
+  assert.equal(confirmed.totalPresentOnDate, 3);
 });
 

@@ -1,4 +1,6 @@
 import {
+  BulkAttendanceConfirmResponse,
+  BulkAttendancePreviewResponse,
   ConfirmImportResponse,
   DayDetailsResponse,
   ImportPreviewResponse,
@@ -189,6 +191,46 @@ export const api = {
     return request('/api/settings', {
       method: 'PATCH',
       body: JSON.stringify(data),
+    });
+  },
+
+  previewBulkAttendance(params: {
+    date: string;
+    file?: File;
+    text?: string;
+    skipHeader?: boolean;
+  }): Promise<BulkAttendancePreviewResponse> {
+    if (params.file) {
+      const formData = new FormData();
+      formData.append('date', params.date);
+      formData.append('file', params.file);
+      if (params.skipHeader !== undefined) {
+        formData.append('skipHeader', String(params.skipHeader));
+      }
+      return request('/api/attendance/bulk/preview', {
+        method: 'POST',
+        body: formData,
+      });
+    }
+
+    return request('/api/attendance/bulk/preview', {
+      method: 'POST',
+      body: JSON.stringify({
+        date: params.date,
+        text: params.text ?? '',
+        skipHeader: params.skipHeader,
+      }),
+    });
+  },
+
+  confirmBulkAttendance(params: {
+    date: string;
+    studentIds: number[];
+    createMissingNames?: string[];
+  }): Promise<BulkAttendanceConfirmResponse> {
+    return request('/api/attendance/bulk/confirm', {
+      method: 'POST',
+      body: JSON.stringify(params),
     });
   },
 };

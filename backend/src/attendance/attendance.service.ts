@@ -1,14 +1,28 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { getConfiguredTimezone, getTodayDateString } from '../common/date.util';
+import {
+  getConfiguredTimezone,
+  getTodayDateString,
+  isValidDateString,
+} from '../common/date.util';
+import {
+  extractNamesFromFile,
+  extractNamesFromText,
+} from '../common/import-parser.util';
+import {
+  cleanStudentName,
+  looksLikeHeader,
+  normalizeArabicSearch,
+} from '../common/name.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class AttendanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async getTodayAttendance() {
     const today = getTodayDateString();
@@ -151,6 +165,192 @@ export class AttendanceService {
         totalAttendance,
         markedAt: null,
       },
+    };
+  }
+
+  async previewBulkAttendance(
+    date: string,
+    file: Express.Multer.File | undefined,
+    text: string | undefined,
+    skipHeader?: boolean,
+  ) {
+    if (!isValidDateString(date)) {
+      throw new BadRequestException('التاريخ المحدد غير صالح');
+    }
+
+    const rawExtracted = file
+      ? await extractNamesFromFile(file)
+      : extractNamesFromText(text ?? '');
+
+    if (rawExtracted.length === 0) {
+      throw new BadRequestException(
+        'لم يتم العثور على أي أسماء صالحة في الملف أو النص المدخل',
+      );
+    }
+
+    const firstRow = rawExtracted[0];
+    const suggestedSkipHeader = looksLikeHeader(firstRow);
+    const shouldSkipFirst =
+      skipHeader !== undefined ? skipHeader : suggestedSkipHeader;
+
+    const workingRows = shouldSkipFirst
+      ? rawExtracted.slice(1)
+      : rawExtracted;
+
+    const seenInputNorm = new Set<string>();
+    const uniqueInputs: Array<{ raw: string; normalized: string }> = [];
+    let duplicateInInputCount = 0;
+
+    for (const raw of workingRows) {
+      const cleaned = cleanStudentName(raw);
+      if (!cleaned || cleaned.length > 255) continue;
+      const normalized = normalizeArabicSearch(cleaned);
+      if (!normalized) continue;
+      if (seenInputNorm.has(normalized)) {
+        duplicateInInputCount += 1;
+        continue;
+      }
+      seenInputNorm.add(normalized);
+      uniqueInputs.push({ raw: cleaned, normalized });
+    }
+
+    const [students, existingRecords] = await Promise.all([
+      this.prisma.student.findMany({ select: { id: true, name: true } }),
+      this.prisma.attendanceRecord.findMany({
+        where: { date },
+        select: { studentId: true },
+      }),
+    ]);
+
+    const exactMap = new Map<string, { id: number; name: string }>();
+    const normalizedMap = new Map<string, { id: number; name: string }>();
+    for (const s of students) {
+      exactMap.set(s.name, s);
+      const norm = normalizeArabicSearch(s.name);
+      if (norm && !normalizedMap.has(norm)) {
+        normalizedMap.set(norm, s);
+      }
+    }
+
+    const presentSet = new Set(existingRecords.map((r) => r.studentId));
+    const matchedIdsSeen = new Set<number>();
+    const matchedStudents: Array<{
+      id: number;
+      name: string;
+      inputName: string;
+      alreadyPresent: boolean;
+    }> = [];
+    const unmatchedNames: string[] = [];
+
+    for (const item of uniqueInputs) {
+      const student =
+        exactMap.get(item.raw) ?? normalizedMap.get(item.normalized);
+      if (!student) {
+        unmatchedNames.push(item.raw);
+        continue;
+      }
+      if (matchedIdsSeen.has(student.id)) {
+        duplicateInInputCount += 1;
+        continue;
+      }
+      matchedIdsSeen.add(student.id);
+      matchedStudents.push({
+        id: student.id,
+        name: student.name,
+        inputName: item.raw,
+        alreadyPresent: presentSet.has(student.id),
+      });
+    }
+
+    const newMarkCount = matchedStudents.filter(
+      (s) => !s.alreadyPresent,
+    ).length;
+    const alreadyPresentCount = matchedStudents.length - newMarkCount;
+
+    return {
+      date,
+      totalExtracted: workingRows.length,
+      firstRow,
+      suggestedSkipHeader,
+      skipHeaderApplied: shouldSkipFirst,
+      duplicateInInputCount,
+      matchedCount: matchedStudents.length,
+      newMarkCount,
+      alreadyPresentCount,
+      unmatchedCount: unmatchedNames.length,
+      matchedStudents,
+      unmatchedNames,
+    };
+  }
+
+  async confirmBulkAttendance(
+    date: string,
+    studentIds: number[],
+    createMissingNames?: string[],
+  ) {
+    if (!isValidDateString(date)) {
+      throw new BadRequestException('التاريخ المحدد غير صالح');
+    }
+
+    const targetIds = new Set<number>(studentIds);
+    let createdStudentsCount = 0;
+
+    if (createMissingNames && createMissingNames.length > 0) {
+      const cleanedNew: string[] = [];
+      const seen = new Set<string>();
+      for (const raw of createMissingNames) {
+        const cleaned = cleanStudentName(raw);
+        if (!cleaned || cleaned.length > 255 || seen.has(cleaned)) continue;
+        seen.add(cleaned);
+        cleanedNew.push(cleaned);
+      }
+
+      if (cleanedNew.length > 0) {
+        const createdRes = await this.prisma.student.createMany({
+          data: cleanedNew.map((name) => ({ name })),
+          skipDuplicates: true,
+        });
+        createdStudentsCount = createdRes.count;
+
+        const resolvedStudents = await this.prisma.student.findMany({
+          where: { name: { in: cleanedNew } },
+          select: { id: true },
+        });
+        for (const s of resolvedStudents) {
+          targetIds.add(s.id);
+        }
+      }
+    }
+
+    if (targetIds.size === 0) {
+      throw new BadRequestException('لا يوجد طلاب محددون لتسجيل حضورهم');
+    }
+
+    const existingStudents = await this.prisma.student.findMany({
+      where: { id: { in: Array.from(targetIds) } },
+      select: { id: true },
+    });
+    const validIds = existingStudents.map((s) => s.id);
+
+    if (validIds.length === 0) {
+      throw new BadRequestException('لم يتم العثور على أي طالب صالح');
+    }
+
+    const result = await this.prisma.attendanceRecord.createMany({
+      data: validIds.map((studentId) => ({ studentId, date })),
+      skipDuplicates: true,
+    });
+
+    const totalPresentOnDate = await this.prisma.attendanceRecord.count({
+      where: { date },
+    });
+
+    return {
+      date,
+      markedCount: result.count,
+      alreadyPresentCount: validIds.length - result.count,
+      createdStudentsCount,
+      totalPresentOnDate,
     };
   }
 

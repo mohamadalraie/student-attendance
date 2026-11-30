@@ -156,3 +156,33 @@ export interface PeriodStatsResponse {
   students: PeriodStudentStat[];
 }
 
+export interface BulkAttendanceMatchedStudent {
+  id: number;
+  name: string;
+  inputName: string;
+  alreadyPresent: boolean;
+}
+
+export interface BulkAttendancePreviewResponse {
+  date: string;
+  totalExtracted: number;
+  firstRow: string;
+  suggestedSkipHeader: boolean;
+  skipHeaderApplied: boolean;
+  duplicateInInputCount: number;
+  matchedCount: number;
+  newMarkCount: number;
+  alreadyPresentCount: number;
+  unmatchedCount: number;
+  matchedStudents: BulkAttendanceMatchedStudent[];
+  unmatchedNames: string[];
+}
+
+export interface BulkAttendanceConfirmResponse {
+  date: string;
+  markedCount: number;
+  alreadyPresentCount: number;
+  createdStudentsCount: number;
+  totalPresentOnDate: number;
+}
+
