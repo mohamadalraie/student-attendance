@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
-  BookOpen,
+  Award,
   CalendarRange,
+  Flame,
   Sparkles,
   TrendingUp,
   UserCheck2,
@@ -11,190 +12,184 @@ import {
 import { api } from '../api/client';
 import { PeriodStatsResponse, PeriodStudentStat } from '../types';
 
-  /** Animated counter with smooth roll-up */
-  function AnimatedNumber({
-    value,
-    className,
-  }: {
-    value: number;
-    className?: string;
-  }) {
-    const [displayed, setDisplayed] = useState(value);
-    const prevRef = useRef(value);
+/** Animated counter with smooth roll-up */
+function AnimatedNumber({
+  value,
+  className,
+}: {
+  value: number;
+  className?: string;
+}) {
+  const [displayed, setDisplayed] = useState(value);
+  const prevRef = useRef(value);
 
-      useEffect(() => {
-        const start = prevRef.current;
-        prevRef.current = value;
-        if (value === start) return;
+  useEffect(() => {
+    const start = prevRef.current;
+    prevRef.current = value;
+    if (value === start) return;
 
-        const diff = value - start;
-        const duration = 550;
-        const startTime = performance.now();
-        let raf = 0;
+    const diff = value - start;
+    const duration = 550;
+    const startTime = performance.now();
+    let raf = 0;
 
-          const tick = (now: number) => {
-            const t = Math.min((now - startTime) / duration, 1);
-            const eased = 1 - Math.pow(1 - t, 3);
-            setDisplayed(Math.round(start + diff * eased));
-            if (t < 1) {
-              raf = requestAnimationFrame(tick);
-            }
-          };
+    const tick = (now: number) => {
+      const t = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplayed(Math.round(start + diff * eased));
+      if (t < 1) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
 
-          raf = requestAnimationFrame(tick);
-          return () => cancelAnimationFrame(raf);
-        }, [value]);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
 
-      return <span className={className}>{displayed.toLocaleString('ar-SA')}</span>;
-    }
+  return <span className={className}>{displayed.toLocaleString('ar-SA')}</span>;
+}
 
 /** Today's Arabic date - compact for 16:9 fit */
 function ArabicFullDate({ dateStr }: { dateStr: string }) {
-        if (!dateStr) return null;
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(Date.UTC(y, m - 1, d));
+  if (!dateStr) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
 
-        const weekday = dt.toLocaleDateString('ar-SA', {
-          weekday: 'long',
-          timeZone: 'UTC',
-        });
-        const day = dt.toLocaleDateString('ar-SA', {
-          day: 'numeric',
-          timeZone: 'UTC',
-        });
-        const month = dt.toLocaleDateString('ar-SA', {
-          month: 'long',
-          timeZone: 'UTC',
-        });
-        const year = dt.toLocaleDateString('ar-SA', {
-          year: 'numeric',
-          timeZone: 'UTC',
-        });
+  const weekday = dt.toLocaleDateString('ar-SA', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  });
+  const day = dt.toLocaleDateString('ar-SA', {
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  const month = dt.toLocaleDateString('ar-SA', {
+    month: 'long',
+    timeZone: 'UTC',
+  });
+  const year = dt.toLocaleDateString('ar-SA', {
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
-        return (
-            <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
-              <span className="text-base font-semibold text-sky-300 lg:text-lg">
-                {weekday}
-              </span>
-              <span className="text-2xl font-black tracking-tight text-white drop-shadow lg:text-3xl">
-                {day} {month} {year}
-              </span>
-            </div>
-            );
-}
-
-            /** Student row in the auto-scrolling list */
-            function StudentRow({
-              student,
-              maxDays,
-}: {
-              student: PeriodStudentStat;
-            maxDays: number;
-}) {
-  const pct =
-    maxDays > 0
-            ? Math.min(100, Math.round((student.daysInPeriod / maxDays) * 100))
-            : 0;
-            const initials = student.name
-            .split(' ')
-    .map((w) => w[0])
-            .slice(0, 2)
-            .join('');
-
-            const avatarGrad = student.presentToday
-            ? 'from-emerald-400 to-teal-600'
-            : 'from-sky-500 to-blue-600';
-
-            const barGrad =
-    pct >= 75
-            ? 'from-emerald-400 to-cyan-400'
-            : 'from-sky-400 to-blue-500';
-
-            return (
-            <div
-              className={`flex items-center gap-3 rounded-xl px-3.5 py-2 transition-colors ${student.presentToday
-                  ? 'bg-emerald-500/15 ring-1 ring-emerald-400/35'
-                  : 'bg-blue-900/25 ring-1 ring-sky-300/10'
-                }`}
-            >
-              {/* Avatar */}
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarGrad} text-xs font-bold text-white shadow-sm`}
-              >
-                {initials}
-              </div>
-
-              {/* Info */}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">
-                  {student.name}
-                </p>
-                <div className="mt-1 flex items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${barGrad} transition-all duration-700`}
-                      style={{
-                        width: `${Math.max(pct, student.daysInPeriod > 0 ? 8 : 0)}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="shrink-0 text-xs font-medium text-sky-200/75">
-                    {student.daysInPeriod} يوم
-                  </span>
-                </div>
-              </div>
-
-              {/* Status badge */}
-              <div
-        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${student.presentToday
-                    ? 'bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/30'
-                    : 'bg-white/10 text-sky-100/50'
-        }`}
-      >
-        { student.presentToday ? '✓ حاضر' : 'لم يحضر' }
-      </div >
-    </div >
+  return (
+    <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+      <span className="text-base font-semibold text-sky-300 lg:text-lg">
+        {weekday}
+      </span>
+      <span className="text-2xl font-black tracking-tight text-white drop-shadow lg:text-3xl">
+        {day} {month} {year}
+      </span>
+    </div>
   );
 }
 
-/** Compact Stat Card for 2x2 grid */
+/** Student row in the auto-scrolling list */
+function StudentRow({
+  student,
+  maxDays,
+}: {
+  student: PeriodStudentStat;
+  maxDays: number;
+}) {
+  const pct =
+    maxDays > 0
+      ? Math.min(100, Math.round((student.daysInPeriod / maxDays) * 100))
+      : 0;
+  const initials = student.name
+    .split(' ')
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('');
+
+  const avatarGrad = student.presentToday
+    ? 'from-emerald-400 to-teal-600'
+    : 'from-sky-500 to-blue-600';
+
+  const barGrad =
+    pct >= 75
+      ? 'from-emerald-400 to-cyan-400'
+      : 'from-sky-400 to-blue-500';
+
+  return (
+    <div
+      className={`flex items-center gap-3 rounded-xl px-3.5 py-2 transition-colors ${student.presentToday
+          ? 'bg-emerald-500/15 ring-1 ring-emerald-400/35'
+          : 'bg-blue-900/25 ring-1 ring-sky-300/10'
+        }`}
+    >
+      {/* Avatar */}
+      <div
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarGrad} text-xs font-bold text-white shadow-sm`}
+      >
+        {initials}
+      </div>
+
+      {/* Info */}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-white">
+          {student.name}
+        </p>
+        <div className="mt-1 flex items-center gap-2">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div
+              className={`h-full rounded-full bg-gradient-to-r ${barGrad} transition-all duration-700`}
+              style={{
+                width: `${Math.max(pct, student.daysInPeriod > 0 ? 8 : 0)}%`,
+              }}
+            />
+          </div>
+          <span className="shrink-0 text-xs font-medium text-sky-200/75">
+            {student.daysInPeriod} يوم
+          </span>
+        </div>
+      </div>
+
+      {/* Status badge */}
+      <div
+        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${student.presentToday
+            ? 'bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/30'
+            : 'bg-white/10 text-sky-100/50'
+          }`}
+      >
+        {student.presentToday ? '✓ حاضر' : 'لم يحضر'}
+      </div>
+    </div>
+  );
+}
+
+/** Clean, spacious Stat Card for 2x2 grid */
 function StatCard({
   icon,
   label,
   value,
   sub,
-  highlight,
+  accentClass = 'bg-sky-400/15 text-sky-300',
 }: {
   icon: React.ReactNode;
   label: string;
   value: React.ReactNode;
-  sub?: string;
-  highlight?: boolean;
+  sub: string;
+  accentClass?: string;
 }) {
   return (
-    <div
-      className={`flex flex - col justify - between rounded - 2xl p - 3.5 ${
-  highlight
-    ? 'bg-gradient-to-br from-sky-500/25 to-blue-700/35 ring-1 ring-sky-400/40'
-    : 'bg-blue-950/60 ring-1 ring-sky-300/15'
-} `}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] font-medium leading-snug text-sky-200/75">
-          {label}
-        </p>
-        <div className="shrink-0 rounded-lg bg-sky-400/15 p-1.5 text-sky-300">
-          {icon}
-        </div>
+          <div className="flex flex-col justify-between rounded-2xl border border-sky-300/15 bg-blue-950/65 p-3.5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-semibold text-sky-200/80">
+                {label}
+              </span>
+              <span className={`shrink-0 rounded-xl p-1.5 ${accentClass}`}>
+                {icon}
+          </span>
       </div>
-      <div className="mt-2">
-        <div className="text-2xl font-black leading-none text-white">
-          {value}
-        </div>
-        {sub && (
-          <p className="mt-1 truncate text-[11px] text-sky-200/50">{sub}</p>
-        )}
+          <div className="mt-2.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-black tabular-nums leading-none text-white xl:text-3xl">
+              {value}
+        </span>
       </div>
+      <p className="mt-1.5 truncate text-[11px] font-medium text-sky-200/55">
+        {sub}
+      </p>
     </div>
   );
 }
@@ -207,7 +202,9 @@ export function DisplayScreen() {
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const singleListRef = useRef<HTMLDivElement>(null);
-  const [shouldScroll, setShouldScroll] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
+  const [shouldScroll, setShouldScroll] = useState(true);
 
   // Poll every 3 seconds
   useEffect(() => {
@@ -240,19 +237,44 @@ export function DisplayScreen() {
     };
   }, []);
 
-  // Determine whether the student list overflows its container
+  // Smooth continuous infinite vertical scroll via requestAnimationFrame + transform
   useEffect(() => {
-    const checkOverflow = () => {
+    let raf = 0;
+    let lastTime = performance.now();
+    const SPEED_PX_PER_SEC = 48;
+
+    const step = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
       const vp = viewportRef.current;
-      const list = singleListRef.current;
-      if (!vp || !list) return;
-      setShouldScroll(list.scrollHeight > vp.clientHeight);
+      const single = singleListRef.current;
+      const track = trackRef.current;
+
+      if (vp && single && track) {
+        const listHeight = single.offsetHeight;
+        const vpHeight = vp.clientHeight;
+
+        if (listHeight > vpHeight && listHeight > 0) {
+          if (!shouldScroll) setShouldScroll(true);
+          offsetRef.current += SPEED_PX_PER_SEC * dt;
+          if (offsetRef.current >= listHeight) {
+            offsetRef.current -= listHeight;
+          }
+          track.style.transform = `translate3d(0, -${offsetRef.current}px, 0)`;
+        } else {
+          if (shouldScroll) setShouldScroll(false);
+          offsetRef.current = 0;
+          track.style.transform = 'translate3d(0, 0, 0)';
+        }
+      }
+
+      raf = requestAnimationFrame(step);
     };
 
-    checkOverflow();
-    window.addEventListener('resize', checkOverflow);
-    return () => window.removeEventListener('resize', checkOverflow);
-  }, [stats?.students.length]);
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [shouldScroll, stats?.students.length]);
 
   if (!stats) {
     return (
@@ -270,7 +292,6 @@ export function DisplayScreen() {
     stats.totalStudents > 0
       ? Math.round((stats.todayPresentCount / stats.totalStudents) * 100)
       : 0;
-  const marqueeDuration = `${ Math.max(25, stats.students.length * 1.4) } s`;
 
   return (
     <div
@@ -284,183 +305,212 @@ export function DisplayScreen() {
         <div className="absolute bottom-1/4 -left-24 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl" />
       </div>
 
-      {/* Compact Header: Today's Date + Period */}
-      <header className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-sky-300/15 bg-slate-950/40 px-6 py-3 backdrop-blur-sm">
-        <ArabicFullDate dateStr={stats.today} />
-        <div className="flex items-center gap-2 rounded-full bg-sky-500/15 px-3.5 py-1.5 text-xs font-medium text-sky-200 ring-1 ring-sky-400/25">
-          <CalendarRange className="h-3.5 w-3.5 text-sky-300" />
-          <span>
-            الفترة: {stats.periodStartDate} إلى {stats.periodEndDate} (
-            {stats.periodDays} يوم)
-          </span>
-        </div>
-      </header>
+        {/* Compact Header: Today's Date + Period & Day Progress */}
+        <header className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-sky-300/15 bg-slate-950/40 px-6 py-2.5 backdrop-blur-sm">
+          <ArabicFullDate dateStr={stats.today} />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-full bg-sky-500/15 px-3.5 py-1.5 text-xs font-medium text-sky-200 ring-1 ring-sky-400/25">
+                <CalendarRange className="h-3.5 w-3.5 text-sky-300" />
+                <span>
+                  الفترة: {stats.periodStartDate} إلى {stats.periodEndDate}
+                </span>
+              </div>
+              <div className="rounded-full bg-cyan-500/15 px-3.5 py-1.5 text-xs font-bold text-cyan-200 ring-1 ring-cyan-400/30">
+                اليوم {stats.daysElapsed} من أصل {stats.periodDays} يوم
+              </div>
+            </div>
+        </header>
 
-      {/* Main 16:9 Grid (zero page overflow) */}
-      <div className="relative z-10 grid flex-1 min-h-0 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
-        {/* ─── STATS COLUMN ─── */}
-        <aside className="flex min-h-0 flex-col gap-3 lg:col-span-5 xl:col-span-4">
-          {/* Live Attendance Counter with Rich Animation */}
-          <div
-            className={`relative flex flex - 1 min - h - 0 flex - col items - center justify - center overflow - hidden rounded - 3xl bg - gradient - to - br from - blue - 600 / 50 via - blue - 800 / 55 to - sky - 900 / 60 p - 5 text - center shadow - 2xl transition - all duration - 500 ${
-  pulseKey > 0
-    ? 'ring-2 ring-cyan-300/70 shadow-[0_0_45px_rgba(56,189,248,0.35)]'
-    : 'ring-1 ring-sky-400/30'
-} `}
+        {/* Main 16:9 Grid (zero page overflow) */}
+        <div className="relative z-10 grid flex-1 min-h-0 grid-cols-1 gap-4 p-4 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]">
+            {/* ─── STATS COLUMN (~42% width) ─── */}
+            <aside className="flex h-full min-h-0 flex-col gap-3 lg:col-span-5">
+              {/* 1. Live Attendance Counter with Rich Animation */}
+              <div
+                      ? 'ring-2 ring-cyan-300/70 shadow-[0_0_45px_rgba(56,189,248,0.35)]'
+                      : 'ring-1 ring-sky-400/30'
+                    }`}
           >
             {/* Expanding ripple burst on new check-in */}
             {pulseKey > 0 && (
               <div
-                key={`ripple - ${ pulseKey } `}
+                key={`ripple-${pulseKey}`}
                 className="animate-ripple-burst pointer-events-none absolute inset-0 rounded-3xl border-2 border-cyan-300"
               />
             )}
 
-            <div className="relative flex items-center gap-1.5 text-sm font-semibold text-sky-200">
+            <div className="relative flex items-center gap-1.5 text-xs font-semibold text-sky-200 lg:text-sm">
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
               <span>حضور اليوم المباشر</span>
             </div>
 
             {/* Big Number + Floating +1 */}
-            <div className="relative my-2 flex items-center justify-center">
+            <div className="relative my-1.5 flex items-center justify-center">
               <div
-                key={`pop - ${ pulseKey } `}
-                className={pulseKey > 0 ? 'animate-counter-pop' : ''}
-              >
-                <AnimatedNumber
-                  value={stats.todayPresentCount}
-                  className="text-6xl font-black tabular-nums text-white drop-shadow-lg xl:text-7xl"
-                />
-              </div>
+                key={`pop-${pulseKey}`}
+                      className={pulseKey > 0 ? 'animate-counter-pop' : ''}
+                    >
+                      <AnimatedNumber
+                        value={stats.todayPresentCount}
+                        className="text-5xl font-black tabular-nums text-white drop-shadow-lg xl:text-6xl"
+                      />
+                    </div>
 
-              {pulseKey > 0 && deltaAdded > 0 && (
-                <span
-                  key={`delta - ${ pulseKey } `}
-                  className="animate-float-up-fade pointer-events-none absolute -top-2 -left-10 inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-sm font-black text-slate-950 shadow-lg"
-                >
-                  +{deltaAdded}
-                </span>
-              )}
-            </div>
+                    {pulseKey > 0 && deltaAdded > 0 && (
+                      <span
+                        key={`delta-${pulseKey}`}
+                        className="animate-float-up-fade pointer-events-none absolute -top-2 -left-10 inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-sm font-black text-slate-950 shadow-lg"
+                      >
+                        +{deltaAdded}
+                      </span>
+                    )}
+                  </div>
 
-            <p className="relative text-sm text-sky-100/75">
-              من أصل <strong className="text-white">{stats.totalStudents}</strong>{' '}
-              طالب
-            </p>
+                    <p className="relative text-xs text-sky-100/75 lg:text-sm">
+                      من أصل <strong className="text-white">{stats.totalStudents}</strong>{' '}
+                      طالب
+                    </p>
 
-            {/* Live Progress Bar */}
-            <div className="relative mt-4 w-full max-w-xs">
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-950/50 ring-1 ring-white/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-l from-cyan-300 via-sky-400 to-blue-400 transition-all duration-700"
-                  style={{ width: `${ todayPct }% ` }}
-                />
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-xs font-semibold text-sky-200/80">
-                <span>نسبة حضور اليوم</span>
-                <span>{todayPct}%</span>
-              </div>
-            </div>
+                    {/* Live Progress Bar */}
+                        <div className="relative mt-3 w-full max-w-xs">
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-950/50 ring-1 ring-white/10">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-l from-cyan-300 via-sky-400 to-blue-400 transition-all duration-700"
+                              style={{ width: `${todayPct}%` }}
+                            />
+                          </div>
+                            <div className="mt-1 flex items-center justify-between text-[11px] font-semibold text-sky-200/80">
+                              <span>نسبة حضور اليوم</span>
+                              <span>{todayPct}%</span>
+                            </div>
+                          </div>
 
-            {pulseKey > 0 && (
-              <div
-                key={`badge - ${ pulseKey } `}
-                className="mt-2 inline-flex items-center gap-1 rounded-full bg-cyan-400/15 px-3 py-0.5 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-300/30"
-              >
-                <Sparkles className="h-3 w-3" />
-                تم تحديث الحضور الآن
-              </div>
-            )}
-          </div>
+                          {pulseKey > 0 && (
+                            <div
+                              key={`badge-${pulseKey}`}
+                              className="mt-2 inline-flex items-center gap-1 rounded-full bg-cyan-400/15 px-3 py-0.5 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-300/30"
+                            >
+                              <Sparkles className="h-3 w-3" />
+                              تم تحديث الحضور الآن
+                            </div>
+                          )}
+                        </div>
 
-          {/* 2x2 Stats Grid — always fits without scrolling */}
-          <div className="grid shrink-0 grid-cols-2 gap-2.5">
-            <StatCard
-              icon={<Activity className="h-4 w-4" />}
-              label="إجمالي الحضور في الفترة"
-              value={<AnimatedNumber value={stats.totalRecordsInPeriod} />}
-              sub="عملية حضور مسجّلة"
-              highlight
-            />
-            <StatCard
-              icon={<Users className="h-4 w-4" />}
-              label="الطلاب المشاركون"
-  value={ `${stats.studentsWhoAttendedCount} / ${stats.totalStudents}` }
-sub = "حضروا خلال الفترة"
-  />
-            <StatCard
-              icon={<TrendingUp className="h-4 w-4" />}
-              label="متوسط الحضور اليومي"
-              value={stats.avgDailyAttendance.toLocaleString('ar-SA')}
-              sub="طالب يومياً"
-            />
-            <StatCard
-              icon={<BookOpen className="h-4 w-4" />}
-              label="أيام الفترة المنقضية"
-              value={`${stats.daysElapsed} / ${stats.periodDays}`}
-              sub="يوم دراسي"
-            />
-          </div >
-        </aside >
+                        {/* 2. Featured Full-Width Card: Total Attendances Across Entire Period */}
+                        <div className="shrink-0 rounded-2xl border border-sky-400/35 bg-gradient-to-l from-sky-500/25 via-blue-700/35 to-blue-900/45 px-4 py-3.5 shadow-lg">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-xl bg-sky-400/20 p-1.5 text-sky-300">
+                                  <Activity className="h-4 w-4" />
+                                </span>
+                                <h3 className="text-sm font-bold text-white">
+                                  إجمالي حضورات جميع الطلاب خلال الفترة
+                                </h3>
+                              </div>
+                              <p className="mt-1 text-[11px] text-sky-200/70">
+                                مجموع عمليات الحضور المسجّلة منذ بداية الفترة ({stats.periodDays} يوم)
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-left">
+                              <div className="text-3xl font-black tabular-nums text-cyan-300 drop-shadow xl:text-4xl">
+                                <AnimatedNumber value={stats.totalRecordsInPeriod} />
+                              </div>
+                              <div className="mt-0.5 inline-block rounded-full bg-sky-400/15 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                                الالتزام العام {stats.periodAttendanceRate}%
+                              </div>
+                            </div>
+                          </div>
+                        </div>
 
-  {/* ─── STUDENT LIST COLUMN (Continuous Infinite Marquee) ─── */ }
-  < section className = "flex min-h-0 flex-col overflow-hidden rounded-3xl bg-blue-950/45 ring-1 ring-sky-300/15 backdrop-blur-sm lg:col-span-7 xl:col-span-8" >
-    <div className="flex shrink-0 items-center justify-between border-b border-sky-300/15 px-5 py-3">
-      <div className="flex items-center gap-2.5">
-        <UserCheck2 className="h-5 w-5 text-sky-300" />
-        <h2 className="text-base font-bold text-white">قائمة الطلاب</h2>
-      </div>
-      <span className="rounded-full bg-sky-500/20 px-3 py-0.5 text-xs font-bold text-sky-200 ring-1 ring-sky-400/25">
-        {stats.totalStudents} طالب
-      </span>
-    </div>
+                        {/* 3. Clean 2x2 Secondary Stats Grid */}
+                        <div className="grid shrink-0 grid-cols-2 gap-2.5">
+                          <StatCard
+                            icon={<Users className="h-4 w-4" />}
+                            label="الطلاب المشاركون"
+                            value={stats.studentsWhoAttendedCount.toLocaleString('ar-SA')}
+                            sub={`من أصل ${stats.totalStudents} طالب (${stats.participationRate}%)`}
+                            accentClass="bg-sky-400/15 text-sky-300"
+                          />
+                          <StatCard
+                            icon={<TrendingUp className="h-4 w-4" />}
+                            label="متوسط الحضور اليومي"
+                            value={stats.avgDailyAttendance.toLocaleString('ar-SA')}
+                            sub={`طالب في اليوم الواحد`}
+                            accentClass="bg-cyan-400/15 text-cyan-300"
+                          />
+                          <StatCard
+                            icon={<Flame className="h-4 w-4" />}
+                            label="أعلى حضور يومي"
+                            value={(stats.bestDay?.count ?? 0).toLocaleString('ar-SA')}
+                            sub={
+                              stats.bestDay
+                                ? `طالب بتاريخ ${stats.bestDay.date}`
+                                : 'لا توجد سجلات بعد'
+                            }
+                            accentClass="bg-amber-400/15 text-amber-300"
+                          />
+                          <StatCard
+                            icon={<Award className="h-4 w-4" />}
+                            label="المواظبون طوال الفترة"
+                            value={stats.perfectAttendanceCount.toLocaleString('ar-SA')}
+                            sub={`طالب بنسبة حضور ١٠٠٪`}
+                            accentClass="bg-emerald-400/15 text-emerald-300"
+                          />
+                        </div>
+                      </aside>
 
-{/* Viewport for auto-scrolling list */ }
-<div
-  ref={viewportRef}
-  className="marquee-pause relative flex-1 min-h-0 overflow-hidden px-4 py-2"
->
-      {stats.students.length === 0 ? (
-        <div className="flex h-full items-center justify-center text-sm text-sky-200/50">
-          لا يوجد طلاب مسجلون بعد
-        </div>
-      ) : (
-        <div
-          className={shouldScroll ? 'animate-marquee-vertical' : ''}
-          style={
-            {
-              '--marquee-duration': marqueeDuration,
-            } as React.CSSProperties
-          }
-        >
-          {/* Primary list (measured for overflow) */}
-          <div ref={singleListRef} className="space-y-2 pb-2">
-            {stats.students.map((student) => (
-              <StudentRow
-                key={student.id}
-                student={student}
-                maxDays={maxDays}
-              />
-            ))}
-          </div>
+                        {/* ─── STUDENT LIST COLUMN (~58% width, Continuous Infinite Marquee) ─── */}
+                        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl bg-blue-950/45 ring-1 ring-sky-300/15 backdrop-blur-sm lg:col-span-7">
+                          <div className="flex shrink-0 items-center justify-between border-b border-sky-300/15 px-5 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <UserCheck2 className="h-5 w-5 text-sky-300" />
+                              <h2 className="text-base font-bold text-white">قائمة الطلاب</h2>
+                            </div>
+                            <span className="rounded-full bg-sky-500/20 px-3 py-0.5 text-xs font-bold text-sky-200 ring-1 ring-sky-400/25">
+                              {stats.totalStudents} طالب
+                            </span>
+                          </div>
 
-              {/* Duplicate list for seamless infinite loop */}
-              {shouldScroll && (
-                <div className="space-y-2 pb-2" aria-hidden="true">
-                  {stats.students.map((student) => (
-                    <StudentRow
-                      key={`dup-${student.id}`}
-                      student={student}
-                      maxDays={maxDays}
-                    />
-                  ))}
+                          {/* Viewport for auto-scrolling list */}
+                          <div
+                            ref={viewportRef}
+                            className="relative flex-1 min-h-0 overflow-hidden px-4 py-2"
+                          >
+                            {stats.students.length === 0 ? (
+                              <div className="flex h-full items-center justify-center text-sm text-sky-200/50">
+                                لا يوجد طلاب مسجلون بعد
+                              </div>
+                            ) : (
+                              <div ref={trackRef} className="will-change-transform">
+                                {/* Primary list (measured for overflow) */}
+                                <div ref={singleListRef} className="space-y-2 pb-2">
+                                  {stats.students.map((student) => (
+                                    <StudentRow
+                                      key={student.id}
+                                      student={student}
+                                      maxDays={maxDays}
+                                    />
+                                  ))}
+                                </div>
+
+                                {/* Duplicate list for seamless infinite loop */}
+                                {shouldScroll && (
+                                  <div className="space-y-2 pb-2" aria-hidden="true">
+                                    {stats.students.map((student) => (
+                                      <StudentRow
+                                        key={`dup-${student.id}`}
+                                        student={student}
+                                        maxDays={maxDays}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </section>
+                    </div>
                 </div>
-                )}
-          </div>
-            )}
-        </div>
-        </section>
-      </div>
-    </div >
-  );
+                );
 }

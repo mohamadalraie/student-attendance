@@ -8,7 +8,7 @@ export class StatsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settingsService: SettingsService,
-  ) {}
+  ) { }
 
   async getPeriodStats() {
     const settings = await this.settingsService.getSettings();
@@ -44,13 +44,15 @@ export class StatsService {
     const totalRecordsInPeriod = allRecords.length;
     const totalStudents = students.length;
 
-    // Per-student count in period
+    // Per-student count and per-date count in period
     const studentPeriodCount = new Map<number, number>();
+    const dateCountMap = new Map<string, number>();
     for (const rec of allRecords) {
       studentPeriodCount.set(
         rec.studentId,
         (studentPeriodCount.get(rec.studentId) ?? 0) + 1,
       );
+      dateCountMap.set(rec.date, (dateCountMap.get(rec.date) ?? 0) + 1);
     }
 
     const studentsWhoAttendedCount = studentPeriodCount.size;
@@ -59,6 +61,33 @@ export class StatsService {
 
     const avgDailyAttendance =
       daysElapsed > 0 ? totalRecordsInPeriod / daysElapsed : 0;
+
+    const totalPossibleSlots = totalStudents * daysElapsed;
+    const periodAttendanceRate =
+      totalPossibleSlots > 0
+        ? Math.round((totalRecordsInPeriod / totalPossibleSlots) * 1000) / 10
+        : 0;
+
+    const participationRate =
+      totalStudents > 0
+        ? Math.round((studentsWhoAttendedCount / totalStudents) * 100)
+        : 0;
+
+    let perfectAttendanceCount = 0;
+    if (daysElapsed > 0) {
+      for (const count of studentPeriodCount.values()) {
+        if (count >= daysElapsed) {
+          perfectAttendanceCount++;
+        }
+      }
+    }
+
+    let bestDay: { date: string; count: number } | null = null;
+    for (const [date, count] of dateCountMap.entries()) {
+      if (!bestDay || count > bestDay.count || (count === bestDay.count && date > bestDay.date)) {
+        bestDay = { date, count };
+      }
+    }
 
     const studentsData = students.map((s) => ({
       id: s.id,
@@ -72,13 +101,18 @@ export class StatsService {
       periodEndDate,
       periodDays,
       daysElapsed,
+      activeDaysInPeriod: dateCountMap.size,
       today,
       timezone: getConfiguredTimezone(),
       totalRecordsInPeriod,
       totalStudents,
       studentsWhoAttendedCount,
+      participationRate,
       todayPresentCount,
       avgDailyAttendance: Math.round(avgDailyAttendance * 10) / 10,
+      periodAttendanceRate,
+      perfectAttendanceCount,
+      bestDay,
       students: studentsData,
     };
   }

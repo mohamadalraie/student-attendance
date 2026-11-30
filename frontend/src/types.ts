@@ -141,13 +141,18 @@ export interface PeriodStatsResponse {
   periodEndDate: string;
   periodDays: number;
   daysElapsed: number;
+  activeDaysInPeriod: number;
   today: string;
   timezone: string;
   totalRecordsInPeriod: number;
   totalStudents: number;
   studentsWhoAttendedCount: number;
+  participationRate: number;
   todayPresentCount: number;
   avgDailyAttendance: number;
+  periodAttendanceRate: number;
+  perfectAttendanceCount: number;
+  bestDay: { date: string; count: number } | null;
   students: PeriodStudentStat[];
 }
 
