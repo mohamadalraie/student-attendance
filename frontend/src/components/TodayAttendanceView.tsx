@@ -13,6 +13,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+// KPI stats cards intentionally removed per UX requirement
 import { TodayAttendanceResponse } from '../types';
 import {
   formatArabicDate,
@@ -148,68 +149,6 @@ export function TodayAttendanceView({
 
   return (
     <div className="space-y-6">
-      {/* Top KPI & Progress Bar */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-          <div>
-            <p className="text-xs font-medium text-slate-500">إجمالي الطلاب</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {data.totalStudents}
-              <span className="mr-1.5 text-sm font-normal text-slate-500">
-                طالب
-              </span>
-            </p>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-            <Users className="h-6 w-6" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-l from-emerald-50/60 to-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-emerald-700">
-                الحاضرون اليوم ({formatArabicDate(data.date)})
-              </p>
-              <div className="mt-1 flex items-baseline gap-2">
-                <p className="text-2xl font-bold text-emerald-700">
-                  {data.presentCount}
-                </p>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-                  {attendancePct}%
-                </span>
-              </div>
-            </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-              <UserCheck className="h-6 w-6" />
-            </div>
-          </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-emerald-100">
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-              style={{ width: `${attendancePct}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-          <div>
-            <p className="text-xs font-medium text-slate-500">
-              بانتظار تسجيل الحضور
-            </p>
-            <p className="mt-1 text-2xl font-bold text-amber-600">
-              {data.pendingCount}
-              <span className="mr-1.5 text-sm font-normal text-slate-500">
-                متبقي
-              </span>
-            </p>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-            <Clock className="h-6 w-6" />
-          </div>
-        </div>
-      </div>
-
       {/* Main Split Workspace */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {/* Section 1: Pending Students (Unmarked) */}

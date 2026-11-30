@@ -4,18 +4,19 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
+  Monitor,
   RefreshCw,
   Users,
 } from 'lucide-react';
 import { ApiError, api } from './api/client';
-import { CalendarDashboardView } from './components/CalendarDashboardView';
+import { DisplayScreen } from './components/DisplayScreen';
 import { StudentCalendarModal } from './components/StudentCalendarModal';
 import { StudentsManagerView } from './components/StudentsManagerView';
 import { TodayAttendanceView } from './components/TodayAttendanceView';
 import { TodayAttendanceResponse } from './types';
 import { formatArabicDate } from './utils/arabic';
 
-type MainTab = 'today' | 'calendar' | 'students';
+type MainTab = 'today' | 'display' | 'students';
 
 interface ToastMessage {
   id: number;
@@ -212,15 +213,15 @@ export function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('calendar')}
+              onClick={() => setActiveTab('display')}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
-                activeTab === 'calendar'
+                activeTab === 'display'
                   ? 'bg-white text-indigo-700 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <CalendarDays className="h-4 w-4" />
-              التقويم والسجلات
+              <Monitor className="h-4 w-4" />
+              شاشة العرض
             </button>
             <button
               type="button"
@@ -232,7 +233,7 @@ export function App() {
               }`}
             >
               <Users className="h-4 w-4" />
-              الطلاب والاستيراد
+              الطلاب والإعدادات
             </button>
           </nav>
 
@@ -249,7 +250,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className={activeTab === 'display' ? '' : 'mx-auto max-w-7xl px-4 py-6 sm:px-6'}>
         {activeTab === 'today' && (
           <TodayAttendanceView
             data={todayData}
@@ -262,12 +263,7 @@ export function App() {
           />
         )}
 
-        {activeTab === 'calendar' && (
-          <CalendarDashboardView
-            today={currentTodayString}
-            onOpenStudent={(id) => setSelectedStudentId(id)}
-          />
-        )}
+        {activeTab === 'display' && <DisplayScreen />}
 
         {activeTab === 'students' && (
           <StudentsManagerView

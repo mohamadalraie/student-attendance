@@ -3,6 +3,8 @@ import {
   DayDetailsResponse,
   ImportPreviewResponse,
   MonthCalendarResponse,
+  PeriodStatsResponse,
+  SettingsResponse,
   StudentCalendarResponse,
   StudentsListResponse,
   TodayAttendanceResponse,
@@ -173,6 +175,21 @@ export const api = {
   ): Promise<StudentCalendarResponse> {
     const query = year ? `?year=${year}` : '';
     return request(`/api/students/${id}/calendar${query}`);
+  },
+
+  getPeriodStats(): Promise<PeriodStatsResponse> {
+    return request('/api/stats/period');
+  },
+
+  getSettings(): Promise<SettingsResponse> {
+    return request('/api/settings');
+  },
+
+  updateSettings(data: { periodStartDate: string; periodDays: number }): Promise<SettingsResponse> {
+    return request('/api/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
   },
 };
 

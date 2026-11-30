@@ -123,3 +123,31 @@ export interface ConfirmImportResponse {
   totalStudents: number;
 }
 
+export interface SettingsResponse {
+  periodStartDate: string;
+  periodDays: number;
+  periodEndDate: string;
+}
+
+export interface PeriodStudentStat {
+  id: number;
+  name: string;
+  presentToday: boolean;
+  daysInPeriod: number;
+}
+
+export interface PeriodStatsResponse {
+  periodStartDate: string;
+  periodEndDate: string;
+  periodDays: number;
+  daysElapsed: number;
+  today: string;
+  timezone: string;
+  totalRecordsInPeriod: number;
+  totalStudents: number;
+  studentsWhoAttendedCount: number;
+  todayPresentCount: number;
+  avgDailyAttendance: number;
+  students: PeriodStudentStat[];
+}
+

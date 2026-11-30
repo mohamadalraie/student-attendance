@@ -9,7 +9,9 @@ import {
   FileText,
   Pencil,
   Plus,
+  Save,
   Search,
+  Settings2,
   Trash2,
   Upload,
   UserPlus,
@@ -17,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
-import { ImportPreviewResponse, StudentListItem } from '../types';
+import { ImportPreviewResponse, SettingsResponse, StudentListItem } from '../types';
 import { matchesArabicQuery } from '../utils/arabic';
 import { StudentAvatar } from './StudentAvatar';
 
@@ -35,6 +37,12 @@ export function StudentsManagerView({
   const [students, setStudents] = useState<StudentListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Settings state
+  const [settings, setSettings] = useState<SettingsResponse | null>(null);
+  const [settingsEditing, setSettingsEditing] = useState(false);
+  const [settingsDraft, setSettingsDraft] = useState({ periodStartDate: '', periodDays: 40 });
+  const [settingsBusy, setSettingsBusy] = useState(false);
 
   // Import/Add modes
   const [inputMode, setInputMode] = useState<'file' | 'paste' | 'single'>(
@@ -72,6 +80,32 @@ export function StudentsManagerView({
   useEffect(() => {
     loadStudents();
   }, [loadStudents]);
+
+  // Load settings
+  useEffect(() => {
+    api.getSettings().then((s) => {
+      setSettings(s);
+      setSettingsDraft({ periodStartDate: s.periodStartDate, periodDays: s.periodDays });
+    }).catch(() => {/* ignore */});
+  }, []);
+
+  const handleSaveSettings = async () => {
+    if (!settingsDraft.periodStartDate || settingsDraft.periodDays < 1) {
+      onNotify('error', 'يرجى إدخال تاريخ بداية الفترة وعدد أيام صحيح');
+      return;
+    }
+    setSettingsBusy(true);
+    try {
+      const res = await api.updateSettings(settingsDraft);
+      setSettings(res);
+      setSettingsEditing(false);
+      onNotify('success', 'تم حفظ إعدادات الفترة بنجاح');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'تعذر حفظ الإعدادات');
+    } finally {
+      setSettingsBusy(false);
+    }
+  };
 
   const filteredStudents = useMemo(() => {
     if (!searchQuery.trim()) return students;
@@ -218,6 +252,98 @@ export function StudentsManagerView({
 
   return (
     <div className="space-y-6">
+      {/* ─── Period Settings Card ─── */}
+      <section className="rounded-2xl border border-indigo-200/70 bg-gradient-to-l from-indigo-50/60 to-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+              <Settings2 className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">إعدادات الفترة الدراسية</h2>
+              <p className="text-xs text-slate-500">
+                تحديد مدة الفترة الدراسية لحساب الإحصائيات وشاشة العرض
+              </p>
+            </div>
+          </div>
+          {!settingsEditing && (
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsDraft({
+                  periodStartDate: settings?.periodStartDate ?? '',
+                  periodDays: settings?.periodDays ?? 40,
+                });
+                setSettingsEditing(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              تعديل
+            </button>
+          )}
+        </div>
+
+        {settingsEditing ? (
+          <div className="mt-4 flex flex-wrap items-end gap-4">
+            <div className="flex-1 min-w-[180px]">
+              <label className="block text-xs font-medium text-slate-700 mb-1">تاريخ بداية الفترة</label>
+              <input
+                type="date"
+                value={settingsDraft.periodStartDate}
+                onChange={(e) => setSettingsDraft((p) => ({ ...p, periodStartDate: e.target.value }))}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+              />
+            </div>
+            <div className="w-40">
+              <label className="block text-xs font-medium text-slate-700 mb-1">عدد أيام الفترة</label>
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={settingsDraft.periodDays}
+                onChange={(e) =>
+                  setSettingsDraft((p) => ({ ...p, periodDays: parseInt(e.target.value, 10) || 1 }))
+                }
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={settingsBusy}
+                onClick={handleSaveSettings}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+              >
+                <Save className="h-3.5 w-3.5" />
+                حفظ
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsEditing(false)}
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        ) : settings ? (
+          <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-700">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 font-medium text-indigo-800">
+              📅 بداية الفترة: <strong>{settings.periodStartDate}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 font-medium text-indigo-800">
+              🏁 نهاية الفترة: <strong>{settings.periodEndDate}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 font-medium text-indigo-800">
+              📆 مدة الفترة: <strong>{settings.periodDays} يوم</strong>
+            </span>
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-slate-400">جاري تحميل الإعدادات...</p>
+        )}
+      </section>
+
       {/* Import & Add Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
