@@ -1,0 +1,293 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ExcelJS = require('exceljs');
+
+const {
+  getTodayDateString,
+  getDaysInMonth,
+  getCompletedDaysInYear,
+  isValidDateString,
+} = require('../dist/common/date.util');
+const {
+  cleanStudentName,
+  normalizeArabicSearch,
+  looksLikeHeader,
+} = require('../dist/common/name.util');
+const { StudentsService } = require('../dist/students/students.service');
+const { AttendanceService } = require('../dist/attendance/attendance.service');
+const { CalendarService } = require('../dist/calendar/calendar.service');
+
+function createMockPrisma() {
+  let nextStudentId = 1;
+  let nextRecordId = 1;
+  const students = [];
+  const records = [];
+
+  return {
+    _students: students,
+    _records: records,
+    student: {
+      findMany: async ({ select } = {}) =>
+        students.map((s) => (select?.name ? { name: s.name } : { ...s })),
+      findUnique: async ({ where }) =>
+        students.find((s) => s.id === where.id) || null,
+      count: async () => students.length,
+      create: async ({ data }) => {
+        const created = {
+          id: nextStudentId++,
+          name: data.name,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        students.push(created);
+        return created;
+      },
+      createMany: async ({ data, skipDuplicates }) => {
+        let count = 0;
+        for (const row of data) {
+          if (skipDuplicates && students.some((s) => s.name === row.name)) {
+            continue;
+          }
+          students.push({
+            id: nextStudentId++,
+            name: row.name,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+          count += 1;
+        }
+        return { count };
+      },
+      update: async ({ where, data }) => {
+        const target = students.find((s) => s.id === where.id);
+        target.name = data.name;
+        return { ...target };
+      },
+      delete: async ({ where }) => {
+        const idx = students.findIndex((s) => s.id === where.id);
+        students.splice(idx, 1);
+        for (let i = records.length - 1; i >= 0; i -= 1) {
+          if (records[i].studentId === where.id) records.splice(i, 1);
+        }
+      },
+    },
+    attendanceRecord: {
+      findMany: async ({ where } = {}) => {
+        return records
+          .filter((r) => {
+            if (where?.studentId !== undefined && r.studentId !== where.studentId)
+              return false;
+            if (typeof where?.date === 'string' && r.date !== where.date)
+              return false;
+            if (where?.date && typeof where.date === 'object') {
+              if (where.date.gte && r.date < where.date.gte) return false;
+              if (where.date.lte && r.date > where.date.lte) return false;
+            }
+            return true;
+          })
+          .map((r) => ({ ...r }));
+      },
+      count: async ({ where } = {}) =>
+        records.filter((r) =>
+          where?.studentId !== undefined ? r.studentId === where.studentId : true,
+        ).length,
+      groupBy: async ({ by, where }) => {
+        const field = by[0];
+        const filtered = records.filter((r) => {
+          if (where?.date && typeof where.date === 'object') {
+            if (where.date.gte && r.date < where.date.gte) return false;
+            if (where.date.lte && r.date > where.date.lte) return false;
+          }
+          return true;
+        });
+        const counts = new Map();
+        for (const r of filtered) {
+          counts.set(r[field], (counts.get(r[field]) || 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([key, count]) => ({
+          [field]: key,
+          _count: { _all: count },
+        }));
+      },
+      upsert: async ({ where, create }) => {
+        const existing = records.find(
+          (r) =>
+            r.studentId === where.studentId_date.studentId &&
+            r.date === where.studentId_date.date,
+        );
+        if (existing) return existing;
+        const created = {
+          id: nextRecordId++,
+          studentId: create.studentId,
+          date: create.date,
+          markedAt: new Date(),
+        };
+        records.push(created);
+        return created;
+      },
+      deleteMany: async ({ where }) => {
+        let count = 0;
+        for (let i = records.length - 1; i >= 0; i -= 1) {
+          if (
+            records[i].studentId === where.studentId &&
+            records[i].date === where.date
+          ) {
+            records.splice(i, 1);
+            count += 1;
+          }
+        }
+        return { count };
+      },
+    },
+  };
+}
+
+test('date.util handles UTC+3 midnight boundary and calendar helpers', () => {
+  process.env.APP_TIMEZONE = 'UTC+3';
+  const beforeMidnight = new Date('2026-11-30T20:59:59Z'); // 23:59:59 UTC+3
+  const afterMidnight = new Date('2026-11-30T21:00:01Z'); // 00:00:01 UTC+3 next day
+
+  assert.equal(getTodayDateString(beforeMidnight), '2026-11-30');
+  assert.equal(getTodayDateString(afterMidnight), '2026-12-01');
+  assert.equal(getDaysInMonth(2024, 2), 29);
+  assert.equal(getDaysInMonth(2026, 2), 28);
+  assert.equal(getDaysInMonth(2026, 11), 30);
+  assert.equal(getCompletedDaysInYear(2025, '2026-11-30'), 365);
+  assert.equal(getCompletedDaysInYear(2024, '2026-11-30'), 366);
+  assert.equal(getCompletedDaysInYear(2026, '2026-01-01'), 0);
+  assert.equal(isValidDateString('2026-02-29'), false);
+  assert.equal(isValidDateString('2024-02-29'), true);
+});
+
+test('name.util cleans and normalizes Arabic text accurately', () => {
+  assert.equal(cleanStudentName('  أحمد   محمد \u200B '), 'أحمد محمد');
+  assert.equal(normalizeArabicSearch('أَحْمَد إِبْرَاهِيم ة ى'), 'احمد ابراهيم ه ي');
+  assert.equal(looksLikeHeader('اسم الطالب'), true);
+  assert.equal(looksLikeHeader('أحمد محمد العلي'), false);
+});
+
+test('StudentsService parses xlsx upload, skips header & duplicates, and imports', async () => {
+  const prisma = createMockPrisma();
+  const service = new StudentsService(prisma);
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Students');
+  ws.addRow([1, 'اسم الطالب']);
+  ws.addRow([2, 'أحمد محمد']);
+  ws.addRow([3, 'سارة خالد']);
+  ws.addRow([4, 'أحمد محمد']);
+  const buffer = await wb.xlsx.writeBuffer();
+
+  const preview = await service.previewImport(
+    {
+      originalname: 'students.xlsx',
+      buffer: Buffer.from(buffer),
+    },
+    undefined,
+    undefined,
+  );
+
+  assert.equal(preview.suggestedSkipHeader, true);
+  assert.equal(preview.skipHeaderApplied, true);
+  assert.equal(preview.duplicateInFileCount, 1);
+  assert.deepEqual(preview.newNames, ['أحمد محمد', 'سارة خالد']);
+
+  // Verify skipHeader=false keeps the first row
+  const previewWithHeader = await service.previewImport(
+    {
+      originalname: 'students.xlsx',
+      buffer: Buffer.from(buffer),
+    },
+    undefined,
+    false,
+  );
+  assert.equal(previewWithHeader.skipHeaderApplied, false);
+  assert.equal(previewWithHeader.newNames.length, 3);
+
+  const imported = await service.confirmImport(preview.newNames);
+  assert.equal(imported.addedCount, 2);
+  assert.equal(imported.totalStudents, 2);
+});
+
+test('AttendanceService splits pending/present, increments balance, undoes, and guards day change', async () => {
+  process.env.APP_TIMEZONE = 'UTC+3';
+  const prisma = createMockPrisma();
+  const studentsService = new StudentsService(prisma);
+  const attendanceService = new AttendanceService(prisma);
+
+  await studentsService.confirmImport(['باسل عمر', 'زينب حسن']);
+  const initial = await attendanceService.getTodayAttendance();
+
+  assert.equal(initial.totalStudents, 2);
+  assert.equal(initial.pendingCount, 2);
+  assert.equal(initial.presentCount, 0);
+
+  const targetId = initial.pending[0].id;
+  const marked = await attendanceService.markPresentToday(targetId, initial.date);
+  assert.equal(marked.student.totalAttendance, 1);
+
+  const afterMark = await attendanceService.getTodayAttendance();
+  assert.equal(afterMark.pendingCount, 1);
+  assert.equal(afterMark.presentCount, 1);
+  assert.equal(afterMark.present[0].id, targetId);
+  assert.equal(afterMark.present[0].totalAttendance, 1);
+
+  // Idempotent duplicate mark does not increment again
+  const duplicateMark = await attendanceService.markPresentToday(targetId, initial.date);
+  assert.equal(duplicateMark.student.totalAttendance, 1);
+
+  // Day change guard throws 409 ConflictException
+  await assert.rejects(
+    () => attendanceService.markPresentToday(targetId, '2000-01-01'),
+    (err) => err.status === 409,
+  );
+
+  // Undo moves student back to pending and decrements totalAttendance
+  const unmarked = await attendanceService.unmarkPresentToday(targetId, initial.date);
+  assert.equal(unmarked.student.totalAttendance, 0);
+
+  const afterUndo = await attendanceService.getTodayAttendance();
+  assert.equal(afterUndo.pendingCount, 2);
+  assert.equal(afterUndo.presentCount, 0);
+});
+
+test('CalendarService and StudentCalendar return accurate counts and read-only lock status', async () => {
+  process.env.APP_TIMEZONE = 'UTC+3';
+  const prisma = createMockPrisma();
+  const studentsService = new StudentsService(prisma);
+  const attendanceService = new AttendanceService(prisma);
+  const calendarService = new CalendarService(prisma);
+
+  await studentsService.confirmImport(['طارق سعيد', 'ليلى محمود']);
+  const todayRes = await attendanceService.getTodayAttendance();
+  const firstId = todayRes.pending[0].id;
+  await attendanceService.markPresentToday(firstId, todayRes.date);
+
+  const todayYear = parseInt(todayRes.date.slice(0, 4), 10);
+  const todayMonth = parseInt(todayRes.date.slice(5, 7), 10);
+
+  const monthCal = await calendarService.getMonthCalendar(todayYear, todayMonth);
+  const todayCell = monthCal.days.find((d) => d.date === todayRes.date);
+  assert.equal(todayCell.presentCount, 1);
+  assert.equal(todayCell.absentCount, 1);
+  assert.equal(todayCell.isToday, true);
+
+  const yearCal = await calendarService.getYearCalendar(todayYear);
+  assert.equal(yearCal.months.length, 12);
+
+  const todayDetails = await calendarService.getDayDetails(todayRes.date);
+  assert.equal(todayDetails.isEditable, true);
+  assert.equal(todayDetails.presentCount, 1);
+  assert.equal(todayDetails.absentCount, 1);
+
+  const pastDetails = await calendarService.getDayDetails('2026-01-02');
+  assert.equal(pastDetails.isEditable, false);
+  assert.equal(pastDetails.presentCount, 0);
+  assert.equal(pastDetails.absentCount, 2);
+
+  const studentCal = await studentsService.getStudentCalendar(firstId, todayYear);
+  assert.deepEqual(studentCal.presentDates, [todayRes.date]);
+  assert.equal(studentCal.stats.yearPresentCount, 1);
+  assert.equal(studentCal.stats.presentToday, true);
+});
+

@@ -1,0 +1,312 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
+import { ApiError, api } from './api/client';
+import { CalendarDashboardView } from './components/CalendarDashboardView';
+import { StudentCalendarModal } from './components/StudentCalendarModal';
+import { StudentsManagerView } from './components/StudentsManagerView';
+import { TodayAttendanceView } from './components/TodayAttendanceView';
+import { TodayAttendanceResponse } from './types';
+import { formatArabicDate } from './utils/arabic';
+
+type MainTab = 'today' | 'calendar' | 'students';
+
+interface ToastMessage {
+  id: number;
+  type: 'success' | 'error';
+  text: string;
+}
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<MainTab>('today');
+  const [todayData, setTodayData] = useState<TodayAttendanceResponse | null>(
+    null,
+  );
+  const [loadingToday, setLoadingToday] = useState(true);
+  const [busyIds, setBusyIds] = useState<Set<number>>(new Set());
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(
+    null,
+  );
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const notify = useCallback((type: 'success' | 'error', text: string) => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev.slice(-2), { id, type, text }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3500);
+  }, []);
+
+  const fetchToday = useCallback(async (silent = false) => {
+    if (!silent) setLoadingToday(true);
+    try {
+      const res = await api.getTodayAttendance();
+      setTodayData((prev) => {
+        if (prev && prev.date !== res.date) {
+          notify('success', `بدأ يوم جديد (${formatArabicDate(res.date)})`);
+        }
+        return res;
+      });
+    } catch (err) {
+      if (!silent) {
+        notify(
+          'error',
+          err instanceof Error ? err.message : 'تعذر تحميل بيانات اليوم',
+        );
+      }
+    } finally {
+      if (!silent) setLoadingToday(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    fetchToday();
+  }, [fetchToday]);
+
+  // Automatic day rollover polling every 30s + on window focus
+  useEffect(() => {
+    const onFocus = () => fetchToday(true);
+    window.addEventListener('focus', onFocus);
+    const interval = window.setInterval(() => fetchToday(true), 30_000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(interval);
+    };
+  }, [fetchToday]);
+
+  const handleMarkPresent = async (studentId: number) => {
+    setBusyIds((prev) => new Set(prev).add(studentId));
+    try {
+      const res = await api.markPresentToday(studentId, todayData?.date);
+      setTodayData((prev) => {
+        if (!prev) return prev;
+        const target = prev.pending.find((s) => s.id === studentId);
+        if (!target) return prev;
+        const nextPending = prev.pending.filter((s) => s.id !== studentId);
+        const moved = {
+          id: target.id,
+          name: target.name,
+          totalAttendance: res.student.totalAttendance,
+          markedAt: res.student.markedAt,
+        };
+        return {
+          ...prev,
+          pendingCount: nextPending.length,
+          presentCount: prev.present.length + 1,
+          pending: nextPending,
+          present: [moved, ...prev.present],
+        };
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'DAY_CHANGED') {
+        notify('error', err.message);
+        await fetchToday();
+      } else {
+        notify(
+          'error',
+          err instanceof Error ? err.message : 'تعذر تسجيل الحضور',
+        );
+      }
+    } finally {
+      setBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(studentId);
+        return next;
+      });
+    }
+  };
+
+  const handleUnmarkPresent = async (studentId: number) => {
+    setBusyIds((prev) => new Set(prev).add(studentId));
+    try {
+      const res = await api.unmarkPresentToday(studentId, todayData?.date);
+      setTodayData((prev) => {
+        if (!prev) return prev;
+        const target = prev.present.find((s) => s.id === studentId);
+        if (!target) return prev;
+        const nextPresent = prev.present.filter((s) => s.id !== studentId);
+        const moved = {
+          id: target.id,
+          name: target.name,
+          totalAttendance: res.student.totalAttendance,
+          markedAt: null,
+        };
+        const nextPending = [...prev.pending, moved].sort((a, b) =>
+          a.name.localeCompare(b.name, 'ar'),
+        );
+        return {
+          ...prev,
+          pendingCount: nextPending.length,
+          presentCount: nextPresent.length,
+          pending: nextPending,
+          present: nextPresent,
+        };
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'DAY_CHANGED') {
+        notify('error', err.message);
+        await fetchToday();
+      } else {
+        notify(
+          'error',
+          err instanceof Error ? err.message : 'تعذر التراجع عن الحضور',
+        );
+      }
+    } finally {
+      setBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(studentId);
+        return next;
+      });
+    }
+  };
+
+  const currentTodayString =
+    todayData?.date ?? new Date().toISOString().slice(0, 10);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/20">
+              <ClipboardCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-slate-900 sm:text-lg">
+                سجل الحضور الذكي
+              </h1>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span>{formatArabicDate(currentTodayString)}</span>
+                {todayData && (
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                    {todayData.timezone}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <nav className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('today');
+                fetchToday(true);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
+                activeTab === 'today'
+                  ? 'bg-white text-indigo-700 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ClipboardCheck className="h-4 w-4" />
+              حضور اليوم
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('calendar')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
+                activeTab === 'calendar'
+                  ? 'bg-white text-indigo-700 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <CalendarDays className="h-4 w-4" />
+              التقويم والسجلات
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('students')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
+                activeTab === 'students'
+                  ? 'bg-white text-indigo-700 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Users className="h-4 w-4" />
+              الطلاب والاستيراد
+            </button>
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => fetchToday()}
+            className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 sm:inline-flex"
+            title="تحديث البيانات"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            تحديث
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {activeTab === 'today' && (
+          <TodayAttendanceView
+            data={todayData}
+            loading={loadingToday}
+            busyIds={busyIds}
+            onMarkPresent={handleMarkPresent}
+            onUnmarkPresent={handleUnmarkPresent}
+            onOpenStudent={(id) => setSelectedStudentId(id)}
+            onGoToImport={() => setActiveTab('students')}
+          />
+        )}
+
+        {activeTab === 'calendar' && (
+          <CalendarDashboardView
+            today={currentTodayString}
+            onOpenStudent={(id) => setSelectedStudentId(id)}
+          />
+        )}
+
+        {activeTab === 'students' && (
+          <StudentsManagerView
+            onStudentsChanged={() => fetchToday(true)}
+            onOpenStudent={(id) => setSelectedStudentId(id)}
+            onNotify={notify}
+          />
+        )}
+      </main>
+
+      {/* Student Personal Calendar Modal */}
+      <StudentCalendarModal
+        studentId={selectedStudentId}
+        onClose={() => setSelectedStudentId(null)}
+      />
+
+      {/* Toast Notifications */}
+      <div className="pointer-events-none fixed bottom-4 left-4 z-50 flex flex-col gap-2">
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold shadow-lg ring-1 ${
+              toast.type === 'success'
+                ? 'bg-emerald-900 text-white ring-emerald-700'
+                : 'bg-rose-900 text-white ring-rose-700'
+            }`}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+            ) : (
+              <AlertCircle className="h-4 w-4 text-rose-300" />
+            )}
+            <span>{toast.text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default App;
+

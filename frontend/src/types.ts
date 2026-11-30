@@ -1,0 +1,125 @@
+export interface StudentAttendanceRow {
+  id: number;
+  name: string;
+  totalAttendance: number;
+  markedAt: string | null;
+}
+
+export interface TodayAttendanceResponse {
+  date: string;
+  timezone: string;
+  serverTimestamp: string;
+  totalStudents: number;
+  presentCount: number;
+  pendingCount: number;
+  pending: StudentAttendanceRow[];
+  present: StudentAttendanceRow[];
+}
+
+export interface StudentListItem {
+  id: number;
+  name: string;
+  totalAttendance: number;
+  presentToday: boolean;
+  markedAtToday: string | null;
+  createdAt: string;
+}
+
+export interface StudentsListResponse {
+  today: string;
+  timezone: string;
+  totalStudents: number;
+  students: StudentListItem[];
+}
+
+export interface CalendarDaySummary {
+  date: string;
+  dayOfMonth: number;
+  presentCount: number;
+  absentCount: number;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+export interface MonthCalendarResponse {
+  year: number;
+  month: number;
+  today: string;
+  timezone: string;
+  totalStudents: number;
+  days: CalendarDaySummary[];
+}
+
+export interface YearCalendarMonth {
+  month: number;
+  totalDays: number;
+  totalMarks: number;
+  daysWithAttendance: number;
+  maxPresentInMonth: number;
+  days: CalendarDaySummary[];
+}
+
+export interface YearCalendarResponse {
+  year: number;
+  today: string;
+  timezone: string;
+  totalStudents: number;
+  months: YearCalendarMonth[];
+}
+
+export interface DayDetailsResponse {
+  date: string;
+  today: string;
+  timezone: string;
+  isToday: boolean;
+  isFuture: boolean;
+  isEditable: boolean;
+  totalStudents: number;
+  presentCount: number;
+  absentCount: number;
+  present: StudentAttendanceRow[];
+  absent: Array<{
+    id: number;
+    name: string;
+    totalAttendance: number;
+  }>;
+}
+
+export interface StudentCalendarResponse {
+  student: {
+    id: number;
+    name: string;
+    totalAttendance: number;
+    createdAt: string;
+  };
+  year: number;
+  today: string;
+  timezone: string;
+  presentDates: string[];
+  stats: {
+    yearPresentCount: number;
+    yearAbsentCount: number;
+    pastDaysInYear: number;
+    presentToday: boolean;
+    attendanceRate: number;
+  };
+}
+
+export interface ImportPreviewResponse {
+  totalExtracted: number;
+  firstRow: string;
+  suggestedSkipHeader: boolean;
+  skipHeaderApplied: boolean;
+  duplicateInFileCount: number;
+  alreadyExistsCount: number;
+  newCount: number;
+  newNames: string[];
+  existingNames: string[];
+}
+
+export interface ConfirmImportResponse {
+  addedCount: number;
+  skippedCount: number;
+  totalStudents: number;
+}
+
