@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  computeCurrentStreaks,
   getCompletedDaysInYear,
   getConfiguredTimezone,
   getTodayDateString,
@@ -24,7 +25,7 @@ export class StudentsService {
   async findAllWithStats() {
     const today = getTodayDateString();
 
-    const [students, totals, todayRecords] = await Promise.all([
+    const [students, totals, todayRecords, streakRecords] = await Promise.all([
       this.prisma.student.findMany(),
       this.prisma.attendanceRecord.groupBy({
         by: ['studentId'],
@@ -34,8 +35,13 @@ export class StudentsService {
         where: { date: today },
         select: { studentId: true, markedAt: true },
       }),
+      this.prisma.attendanceRecord.findMany({
+        where: { date: { lte: today } },
+        select: { studentId: true, date: true },
+      }),
     ]);
 
+    const streakMap = computeCurrentStreaks(streakRecords, today);
     const totalMap = new Map<number, number>(
       totals.map((item) => [item.studentId, item._count._all]),
     );
@@ -48,6 +54,7 @@ export class StudentsService {
         id: s.id,
         name: s.name,
         totalAttendance: totalMap.get(s.id) ?? 0,
+        streak: streakMap.get(s.id) ?? 0,
         presentToday: todayMap.has(s.id),
         markedAtToday: todayMap.get(s.id) ?? null,
         createdAt: s.createdAt,

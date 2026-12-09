@@ -113,3 +113,51 @@ export function getCompletedDaysInYear(year: number, today: string): number {
   return Math.max(0, Math.round((todayUtc - startUtc) / 86_400_000));
 }
 
+export function shiftDateString(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Computes each student's consecutive daily attendance streak up to `today`.
+ * If a student has not been marked present yet `today`, a streak ending yesterday
+ * is still preserved so it isn't lost before today's check-in.
+ */
+export function computeCurrentStreaks(
+  records: Array<{ studentId: number; date: string }>,
+  today: string,
+): Map<number, number> {
+  const datesByStudent = new Map<number, Set<string>>();
+  for (const rec of records) {
+    if (rec.date > today) continue;
+    let set = datesByStudent.get(rec.studentId);
+    if (!set) {
+      set = new Set<string>();
+      datesByStudent.set(rec.studentId, set);
+    }
+    set.add(rec.date);
+  }
+
+  const yesterday = shiftDateString(today, -1);
+  const streaks = new Map<number, number>();
+
+  for (const [studentId, dateSet] of datesByStudent.entries()) {
+    let cursor = dateSet.has(today) ? today : yesterday;
+    if (!dateSet.has(cursor)) {
+      streaks.set(studentId, 0);
+      continue;
+    }
+
+    let streak = 0;
+    while (dateSet.has(cursor)) {
+      streak += 1;
+      cursor = shiftDateString(cursor, -1);
+    }
+    streaks.set(studentId, streak);
+  }
+
+  return streaks;
+}
+

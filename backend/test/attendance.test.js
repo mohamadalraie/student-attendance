@@ -7,6 +7,7 @@ const {
   getDaysInMonth,
   getCompletedDaysInYear,
   isValidDateString,
+  computeCurrentStreaks,
 } = require('../dist/common/date.util');
 const {
   cleanStudentName,
@@ -362,5 +363,37 @@ test('AttendanceService previews and confirms bulk attendance for a specific dat
   assert.equal(confirmed.createdStudentsCount, 1);
   assert.equal(confirmed.markedCount, 3);
   assert.equal(confirmed.totalPresentOnDate, 3);
+});
+
+test('computeCurrentStreaks handles active streaks, pending today preservation, and broken streaks', () => {
+  const today = '2026-12-09';
+  const records = [
+    // Student 1: 8 consecutive days including today (Dec 2..Dec 9) -> streak 8
+    ...['02', '03', '04', '05', '06', '07', '08', '09'].map((d) => ({
+      studentId: 1,
+      date: `2026-12-${d}`,
+    })),
+    // Student 2: 7 consecutive days ending yesterday (Dec 2..Dec 8), not yet marked today -> streak 7 preserved
+    ...['02', '03', '04', '05', '06', '07', '08'].map((d) => ({
+      studentId: 2,
+      date: `2026-12-${d}`,
+    })),
+    // Student 3: missed yesterday (Dec 8), attended Dec 1..Dec 7 and today Dec 9 -> streak 1
+    ...['01', '02', '03', '04', '05', '06', '07', '09'].map((d) => ({
+      studentId: 3,
+      date: `2026-12-${d}`,
+    })),
+    // Student 4: missed both yesterday and today -> streak 0
+    ...['01', '02', '03', '04', '05', '06', '07'].map((d) => ({
+      studentId: 4,
+      date: `2026-12-${d}`,
+    })),
+  ];
+
+  const streaks = computeCurrentStreaks(records, today);
+  assert.equal(streaks.get(1), 8);
+  assert.equal(streaks.get(2), 7);
+  assert.equal(streaks.get(3), 1);
+  assert.equal(streaks.get(4), 0);
 });
 

@@ -21,6 +21,7 @@ import {
   matchesArabicQuery,
 } from '../utils/arabic';
 import { HighlightedName } from './HighlightedName';
+import { StreakFlameBadge } from './StreakFlameBadge';
 import { StudentAvatar } from './StudentAvatar';
 
 interface TodayAttendanceViewProps {
@@ -274,6 +275,7 @@ export function TodayAttendanceView({
                               query={pendingQuery}
                             />
                           </span>
+                          <StreakFlameBadge streak={student.streak} compact />
                           <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-300 opacity-0 transition group-hover:text-indigo-500 group-hover:opacity-100" />
                         </button>
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
@@ -387,6 +389,7 @@ export function TodayAttendanceView({
                               query={presentQuery}
                             />
                           </span>
+                          <StreakFlameBadge streak={student.streak} compact />
                           <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-300 opacity-0 transition group-hover:text-emerald-600 group-hover:opacity-100" />
                         </button>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">

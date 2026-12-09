@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { PeriodStatsResponse, PeriodStudentStat } from '../types';
+import { StreakFlameBadge } from './StreakFlameBadge';
 
 /** Animated counter with smooth roll-up */
 function AnimatedNumber({
@@ -126,9 +127,12 @@ function ArabicFullDate({ dateStr }: { dateStr: string }) {
             <div className={avatarClass}>{initials}</div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-white">
-                    {student.name}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {student.name}
+                    </p>
+                    <StreakFlameBadge streak={student.streak} />
+                  </div>
                   <div className="mt-1 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
                       <div className={barClass} style={{ width: barWidth }} />

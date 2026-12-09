@@ -22,6 +22,7 @@ import { api } from '../api/client';
 import { ImportPreviewResponse, SettingsResponse, StudentListItem } from '../types';
 import { matchesArabicQuery } from '../utils/arabic';
 import { BulkAttendanceSection } from './BulkAttendanceSection';
+import { StreakFlameBadge } from './StreakFlameBadge';
 import { StudentAvatar } from './StudentAvatar';
 
 interface StudentsManagerViewProps {
@@ -712,6 +713,7 @@ export function StudentsManagerView({
                             tone={student.presentToday ? 'present' : 'default'}
                           />
                           <span>{student.name}</span>
+                          <StreakFlameBadge streak={student.streak} compact />
                         </button>
                       )}
                     </td>

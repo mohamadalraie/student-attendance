@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { getConfiguredTimezone, getTodayDateString } from '../common/date.util';
+import {
+  computeCurrentStreaks,
+  getConfiguredTimezone,
+  getTodayDateString,
+} from '../common/date.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -23,11 +27,17 @@ export class StatsService {
     const rawElapsed = Math.round((todayUtc - startUtc) / 86_400_000) + 1;
     const daysElapsed = Math.min(Math.max(rawElapsed, 0), periodDays);
 
-    // All attendance records within the period
-    const [allRecords, students, todayRecords] = await Promise.all([
+    // All attendance records within the period + records up to today for streak calculation
+    const [allRecords, streakRecords, students, todayRecords] = await Promise.all([
       this.prisma.attendanceRecord.findMany({
         where: {
           date: { gte: periodStartDate, lte: periodEndDate },
+        },
+        select: { studentId: true, date: true },
+      }),
+      this.prisma.attendanceRecord.findMany({
+        where: {
+          date: { lte: today },
         },
         select: { studentId: true, date: true },
       }),
@@ -40,6 +50,8 @@ export class StatsService {
         select: { studentId: true },
       }),
     ]);
+
+    const streakMap = computeCurrentStreaks(streakRecords, today);
 
     const totalRecordsInPeriod = allRecords.length;
     const totalStudents = students.length;
@@ -94,6 +106,7 @@ export class StatsService {
       name: s.name,
       presentToday: todayPresentSet.has(s.id),
       daysInPeriod: studentPeriodCount.get(s.id) ?? 0,
+      streak: streakMap.get(s.id) ?? 0,
     }));
 
     return {

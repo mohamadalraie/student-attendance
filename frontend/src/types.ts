@@ -2,6 +2,7 @@ export interface StudentAttendanceRow {
   id: number;
   name: string;
   totalAttendance: number;
+  streak?: number;
   markedAt: string | null;
 }
 
@@ -20,6 +21,7 @@ export interface StudentListItem {
   id: number;
   name: string;
   totalAttendance: number;
+  streak?: number;
   presentToday: boolean;
   markedAtToday: string | null;
   createdAt: string;
@@ -134,6 +136,7 @@ export interface PeriodStudentStat {
   name: string;
   presentToday: boolean;
   daysInPeriod: number;
+  streak?: number;
 }
 
 export interface PeriodStatsResponse {

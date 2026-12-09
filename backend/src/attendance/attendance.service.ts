@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  computeCurrentStreaks,
   getConfiguredTimezone,
   getTodayDateString,
   isValidDateString,
@@ -27,7 +28,7 @@ export class AttendanceService {
   async getTodayAttendance() {
     const today = getTodayDateString();
 
-    const [students, totals, todayRecords] = await Promise.all([
+    const [students, totals, todayRecords, streakRecords] = await Promise.all([
       this.prisma.student.findMany(),
       this.prisma.attendanceRecord.groupBy({
         by: ['studentId'],
@@ -36,8 +37,13 @@ export class AttendanceService {
       this.prisma.attendanceRecord.findMany({
         where: { date: today },
       }),
+      this.prisma.attendanceRecord.findMany({
+        where: { date: { lte: today } },
+        select: { studentId: true, date: true },
+      }),
     ]);
 
+    const streakMap = computeCurrentStreaks(streakRecords, today);
     const totalMap = new Map<number, number>(
       totals.map((item) => [item.studentId, item._count._all]),
     );
@@ -49,6 +55,7 @@ export class AttendanceService {
       id: number;
       name: string;
       totalAttendance: number;
+      streak: number;
       markedAt: null;
     }> = [];
 
@@ -56,11 +63,13 @@ export class AttendanceService {
       id: number;
       name: string;
       totalAttendance: number;
+      streak: number;
       markedAt: Date;
     }> = [];
 
     for (const student of students) {
       const totalAttendance = totalMap.get(student.id) ?? 0;
+      const streak = streakMap.get(student.id) ?? 0;
       const markedAt = todayMap.get(student.id);
 
       if (markedAt) {
@@ -68,6 +77,7 @@ export class AttendanceService {
           id: student.id,
           name: student.name,
           totalAttendance,
+          streak,
           markedAt,
         });
       } else {
@@ -75,6 +85,7 @@ export class AttendanceService {
           id: student.id,
           name: student.name,
           totalAttendance,
+          streak,
           markedAt: null,
         });
       }

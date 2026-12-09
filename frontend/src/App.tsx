@@ -94,6 +94,7 @@ export function App() {
           id: target.id,
           name: target.name,
           totalAttendance: res.student.totalAttendance,
+          streak: target.streak,
           markedAt: res.student.markedAt,
         };
         return {
@@ -136,6 +137,7 @@ export function App() {
           id: target.id,
           name: target.name,
           totalAttendance: res.student.totalAttendance,
+          streak: target.streak,
           markedAt: null,
         };
         const nextPending = [...prev.pending, moved].sort((a, b) =>
