@@ -87,62 +87,62 @@ export function AttendanceTrendChart({ data }: AttendanceTrendChartProps) {
   const coords: PointXY[] =
     data.length === 1
       ? [
-          {
-            x: padX + plotW / 2,
-            y: padTop + plotH * (1 - (data[0].count - minCount) / range),
-            date: data[0].date,
-            count: data[0].count,
-          },
-        ]
+        {
+          x: padX + plotW / 2,
+          y: padTop + plotH * (1 - (data[0].count - minCount) / range),
+          date: data[0].date,
+          count: data[0].count,
+        },
+      ]
       : data.map((item, idx) => {
-          const x = padX + (idx / (data.length - 1)) * plotW;
-          const norm = (item.count - minCount) / range;
-          const y = padTop + plotH * (1 - norm);
-          return { x, y, date: item.date, count: item.count };
-        });
+        const x = padX + (idx / (data.length - 1)) * plotW;
+        const norm = (item.count - minCount) / range;
+        const y = padTop + plotH * (1 - norm);
+        return { x, y, date: item.date, count: item.count };
+      });
 
   const linePath =
     coords.length === 1
       ? 'M ' +
-        padX +
-        ' ' +
-        coords[0].y.toFixed(1) +
-        ' L ' +
-        (width - padX) +
-        ' ' +
-        coords[0].y.toFixed(1)
+      padX +
+      ' ' +
+      coords[0].y.toFixed(1) +
+      ' L ' +
+      (width - padX) +
+      ' ' +
+      coords[0].y.toFixed(1)
       : buildSmoothCurvePath(coords);
 
   const baseY = padTop + plotH;
   const areaPath =
     coords.length === 1
       ? 'M ' +
-        padX +
-        ' ' +
-        baseY +
-        ' L ' +
-        padX +
-        ' ' +
-        coords[0].y.toFixed(1) +
-        ' L ' +
-        (width - padX) +
-        ' ' +
-        coords[0].y.toFixed(1) +
-        ' L ' +
-        (width - padX) +
-        ' ' +
-        baseY +
-        ' Z'
+      padX +
+      ' ' +
+      baseY +
+      ' L ' +
+      padX +
+      ' ' +
+      coords[0].y.toFixed(1) +
+      ' L ' +
+      (width - padX) +
+      ' ' +
+      coords[0].y.toFixed(1) +
+      ' L ' +
+      (width - padX) +
+      ' ' +
+      baseY +
+      ' Z'
       : linePath +
-        ' L ' +
-        coords[coords.length - 1].x.toFixed(1) +
-        ' ' +
-        baseY +
-        ' L ' +
-        coords[0].x.toFixed(1) +
-        ' ' +
-        baseY +
-        ' Z';
+      ' L ' +
+      coords[coords.length - 1].x.toFixed(1) +
+      ' ' +
+      baseY +
+      ' L ' +
+      coords[0].x.toFixed(1) +
+      ' ' +
+      baseY +
+      ' Z';
 
   // Peak index
   let peakIdx = 0;
@@ -160,158 +160,158 @@ export function AttendanceTrendChart({ data }: AttendanceTrendChartProps) {
   const showAllDots = coords.length <= 16;
 
   return (
-    <div className="mt-2 rounded-xl border border-sky-300/15 bg-slate-950/35 px-2.5 pt-2 pb-1.5">
-      {/* Mini header row: explains the curve clearly */}
-      <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
-        <span className="font-semibold text-sky-200/80">
-          منحنى الحضور اليومي ({data.length} {data.length === 1 ? 'يوم' : 'أيام'})
-        </span>
-        <span className="rounded-full bg-cyan-400/15 px-2 py-0.5 font-bold text-cyan-200">
-          {hoveredIdx !== null
-            ? formatShortDate(activePoint.date) + ': ' + activePoint.count + ' طالب'
-            : 'اليوم: ' + coords[latestIdx].count + ' • الأعلى: ' + maxCount}
-        </span>
-      </div>
+      <div className="mt-1.5 rounded-xl border border-sky-300/15 bg-slate-950/35 px-2.5 pt-1.5 pb-1">
+        {/* Mini header row: explains the curve clearly */}
+          <div className="mb-0.5 flex items-center justify-between gap-2 text-[10px]">
+            <span className="font-semibold text-sky-200/80">
+              منحنى الحضور اليومي ({data.length} {data.length === 1 ? 'يوم' : 'أيام'})
+            </span>
+            <span className="rounded-full bg-cyan-400/15 px-2 py-0.5 font-bold text-cyan-200">
+              {hoveredIdx !== null
+                ? formatShortDate(activePoint.date) + ': ' + activePoint.count + ' طالب'
+                : 'اليوم: ' + coords[latestIdx].count + ' • الأعلى: ' + maxCount}
+            </span>
+          </div>
 
-      {/* Smooth Curved SVG Line Chart */}
-      <div className="relative h-[58px] w-full" dir="ltr">
-        <svg
-          viewBox={'0 0 ' + width + ' ' + height}
-          preserveAspectRatio="none"
-          className="h-full w-full overflow-visible"
-        >
-          <defs>
-            <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.42" />
-              <stop offset="100%" stopColor="#0284c7" stopOpacity="0.02" />
-            </linearGradient>
-            <linearGradient id={lineGradId} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="70%" stopColor="#22d3ee" />
-              <stop offset="100%" stopColor="#34d399" />
-            </linearGradient>
-          </defs>
+          {/* Smooth Curved SVG Line Chart */}
+            <div className="relative h-[46px] w-full" dir="ltr">
+              <svg
+                viewBox={'0 0 ' + width + ' ' + height}
+                preserveAspectRatio="none"
+                className="h-full w-full overflow-visible"
+              >
+                <defs>
+                  <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.42" />
+                    <stop offset="100%" stopColor="#0284c7" stopOpacity="0.02" />
+                  </linearGradient>
+                  <linearGradient id={lineGradId} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#38bdf8" />
+                    <stop offset="70%" stopColor="#22d3ee" />
+                    <stop offset="100%" stopColor="#34d399" />
+                  </linearGradient>
+                </defs>
 
-          {/* Subtle horizontal grid guides */}
-          <line
-            x1={padX}
-            y1={padTop}
-            x2={width - padX}
-            y2={padTop}
-            stroke="rgba(186, 230, 253, 0.1)"
-            strokeDasharray="3 4"
-            strokeWidth="1"
-          />
-          <line
-            x1={padX}
-            y1={padTop + plotH / 2}
-            x2={width - padX}
-            y2={padTop + plotH / 2}
-            stroke="rgba(186, 230, 253, 0.08)"
-            strokeDasharray="3 4"
-            strokeWidth="1"
-          />
-          <line
-            x1={padX}
-            y1={baseY}
-            x2={width - padX}
-            y2={baseY}
-            stroke="rgba(186, 230, 253, 0.16)"
-            strokeWidth="1"
-          />
+                {/* Subtle horizontal grid guides */}
+                <line
+                  x1={padX}
+                  y1={padTop}
+                  x2={width - padX}
+                  y2={padTop}
+                  stroke="rgba(186, 230, 253, 0.1)"
+                  strokeDasharray="3 4"
+                  strokeWidth="1"
+                />
+                <line
+                  x1={padX}
+                  y1={padTop + plotH / 2}
+                  x2={width - padX}
+                  y2={padTop + plotH / 2}
+                  stroke="rgba(186, 230, 253, 0.08)"
+                  strokeDasharray="3 4"
+                  strokeWidth="1"
+                />
+                <line
+                  x1={padX}
+                  y1={baseY}
+                  x2={width - padX}
+                  y2={baseY}
+                  stroke="rgba(186, 230, 253, 0.16)"
+                  strokeWidth="1"
+                />
 
-          {/* Shaded area under curve */}
-          <path d={areaPath} fill={'url(#' + areaGradId + ')'} />
+                {/* Shaded area under curve */}
+                <path d={areaPath} fill={'url(#' + areaGradId + ')'} />
 
-          {/* Smooth glowing trend line */}
-          <path
-            d={linePath}
-            fill="none"
-            stroke={'url(#' + lineGradId + ')'}
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+                {/* Smooth glowing trend line */}
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke={'url(#' + lineGradId + ')'}
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
 
-          {/* Vertical guide on hover */}
-          {hoveredIdx !== null && (
-            <line
-              x1={activePoint.x}
-              y1={padTop}
-              x2={activePoint.x}
-              y2={baseY}
-              stroke="rgba(52, 211, 153, 0.45)"
-              strokeDasharray="2 3"
-              strokeWidth="1.2"
-            />
-          )}
+                {/* Vertical guide on hover */}
+                {hoveredIdx !== null && (
+                  <line
+                    x1={activePoint.x}
+                    y1={padTop}
+                    x2={activePoint.x}
+                    y2={baseY}
+                    stroke="rgba(52, 211, 153, 0.45)"
+                    strokeDasharray="2 3"
+                    strokeWidth="1.2"
+                  />
+                )}
 
-          {/* Data dots */}
-          {coords.map((pt, idx) => {
-            const isLatest = idx === latestIdx;
-            const isPeak = idx === peakIdx && coords.length > 1;
-            const isHovered = idx === hoveredIdx;
+                {/* Data dots */}
+                {coords.map((pt, idx) => {
+                  const isLatest = idx === latestIdx;
+                  const isPeak = idx === peakIdx && coords.length > 1;
+                  const isHovered = idx === hoveredIdx;
 
-            if (!showAllDots && !isLatest && !isPeak && !isHovered && idx !== 0) {
-              return null;
-            }
+                  if (!showAllDots && !isLatest && !isPeak && !isHovered && idx !== 0) {
+                    return null;
+                  }
 
-            const dotColor = isHovered || isLatest
-              ? '#34d399'
-              : isPeak
-                ? '#fbbf24'
-                : '#7dd3fc';
-            const r = isHovered ? 4.8 : isLatest ? 4 : isPeak ? 3.5 : 2.5;
+                  const dotColor = isHovered || isLatest
+                    ? '#34d399'
+                    : isPeak
+                      ? '#fbbf24'
+                      : '#7dd3fc';
+                  const r = isHovered ? 4.8 : isLatest ? 4 : isPeak ? 3.5 : 2.5;
 
-            return (
-              <circle
-                key={pt.date}
-                cx={pt.x}
-                cy={pt.y}
-                r={r}
-                fill={dotColor}
-                stroke="#082f49"
-                strokeWidth="1.5"
-              />
-            );
-          })}
+                  return (
+                    <circle
+                      key={pt.date}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={r}
+                      fill={dotColor}
+                      stroke="#082f49"
+                      strokeWidth="1.5"
+                    />
+                  );
+                })}
 
-          {/* Invisible wide hover targets per day */}
-          {coords.map((pt, idx) => {
-            const sliceW =
-              coords.length === 1 ? plotW : plotW / Math.max(coords.length - 1, 1);
-            const rectX = Math.max(padX, pt.x - sliceW / 2);
-            const rectW = Math.min(sliceW, width - padX - rectX);
-            return (
-              <rect
-                key={'hit-' + pt.date}
-                x={rectX}
-                y={0}
-                width={Math.max(rectW, 10)}
-                height={height}
-                fill="transparent"
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
-              />
-            );
-          })}
-        </svg>
-      </div>
+                {/* Invisible wide hover targets per day */}
+                {coords.map((pt, idx) => {
+                  const sliceW =
+                    coords.length === 1 ? plotW : plotW / Math.max(coords.length - 1, 1);
+                  const rectX = Math.max(padX, pt.x - sliceW / 2);
+                  const rectW = Math.min(sliceW, width - padX - rectX);
+                  return (
+                    <rect
+                      key={'hit-' + pt.date}
+                      x={rectX}
+                      y={0}
+                      width={Math.max(rectW, 10)}
+                      height={height}
+                      fill="transparent"
+                      onMouseEnter={() => setHoveredIdx(idx)}
+                      onMouseLeave={() => setHoveredIdx(null)}
+                    />
+                  );
+                })}
+              </svg>
+            </div>
 
-      {/* Chronological date axis labels (left = oldest, right = latest) */}
-      <div
-        className="mt-0.5 flex items-center justify-between text-[9px] font-medium text-sky-200/55"
-        dir="ltr"
-      >
-        <span>{formatShortDate(data[0].date)}</span>
-        {data.length >= 3 && (
-          <span>{formatShortDate(data[Math.floor(data.length / 2)].date)}</span>
-        )}
-        <span className="font-bold text-emerald-300/85">
-          {formatShortDate(data[data.length - 1].date)} (اليوم)
-        </span>
-      </div>
-    </div>
-  );
+            {/* Chronological date axis labels (left = oldest, right = latest) */}
+            <div
+              className="mt-0.5 flex items-center justify-between text-[9px] font-medium text-sky-200/55"
+              dir="ltr"
+            >
+              <span>{formatShortDate(data[0].date)}</span>
+              {data.length >= 3 && (
+                <span>{formatShortDate(data[Math.floor(data.length / 2)].date)}</span>
+              )}
+              <span className="font-bold text-emerald-300/85">
+                {formatShortDate(data[data.length - 1].date)} (اليوم)
+              </span>
+            </div>
+          </div>
+          );
 }
 
