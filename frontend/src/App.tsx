@@ -174,145 +174,147 @@ export function App() {
     todayData?.date ?? new Date().toISOString().slice(0, 10);
 
   return (
-      <div
-        className={
-          activeTab === 'display'
-            ? 'flex h-screen flex-col overflow-hidden bg-slate-950 text-slate-900'
-            : 'min-h-screen bg-slate-50 text-slate-900'
-        }
-      >
-        {/* Top Navbar */}
-          <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/20">
-                  <ClipboardCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <h1 className="text-base font-bold text-slate-900 sm:text-lg">
-                    سجل الحضور الذكي
-                  </h1>
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span>{formatArabicDate(currentTodayString)}</span>
-                    {todayData && (
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                        {todayData.timezone}
-                      </span>
-                    )}
+    <div
+      className={
+        activeTab === 'display'
+          ? 'flex h-screen flex-col overflow-hidden bg-slate-950 text-slate-900'
+          : 'min-h-screen bg-slate-50 text-slate-900'
+      }
+    >
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+              <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/20">
+                    <ClipboardCheck className="h-4 w-4" />
                   </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="text-sm font-bold text-slate-900 sm:text-base">
+                          سجل الحضور الذكي
+                        </h1>
+                        {activeTab !== 'display' && (
+                          <div className="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex">
+                            <span>• {formatArabicDate(currentTodayString)}</span>
+                            {todayData && (
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                {todayData.timezone}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                  </div>
+
+                    <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('today');
+                          fetchToday(true);
+                        }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${activeTab === 'today'
+                          ? 'bg-white text-indigo-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                      >
+                        <ClipboardCheck className="h-4 w-4" />
+                        حضور اليوم
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('display')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${activeTab === 'display'
+                          ? 'bg-white text-indigo-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                      >
+                        <Monitor className="h-4 w-4" />
+                        شاشة العرض
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('students')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${activeTab === 'students'
+                          ? 'bg-white text-indigo-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                      >
+                        <Users className="h-4 w-4" />
+                        الطلاب والإعدادات
+                      </button>
+                    </nav>
+
+                    <button
+                      type="button"
+                      onClick={() => fetchToday()}
+                      className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 sm:inline-flex"
+                      title="تحديث البيانات"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      تحديث
+                    </button>
                 </div>
-              </div>
+              </header>
 
-              <nav className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('today');
-                    fetchToday(true);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${activeTab === 'today'
-                      ? 'bg-white text-indigo-700 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <ClipboardCheck className="h-4 w-4" />
-                  حضور اليوم
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('display')}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${activeTab === 'display'
-                      ? 'bg-white text-indigo-700 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <Monitor className="h-4 w-4" />
-                  شاشة العرض
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('students')}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${activeTab === 'students'
-                      ? 'bg-white text-indigo-700 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <Users className="h-4 w-4" />
-                  الطلاب والإعدادات
-                </button>
-              </nav>
-
-              <button
-                type="button"
-                onClick={() => fetchToday()}
-                className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 sm:inline-flex"
-                title="تحديث البيانات"
+              {/* Main Content */}
+              <main
+                className={
+                  activeTab === 'display'
+                    ? 'flex-1 min-h-0 overflow-hidden'
+                    : 'mx-auto max-w-7xl px-4 py-6 sm:px-6'
+                }
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                تحديث
-              </button>
-            </div>
-          </header>
+                {activeTab === 'today' && (
+                  <TodayAttendanceView
+                    data={todayData}
+                    loading={loadingToday}
+                    busyIds={busyIds}
+                    onMarkPresent={handleMarkPresent}
+                    onUnmarkPresent={handleUnmarkPresent}
+                    onOpenStudent={(id) => setSelectedStudentId(id)}
+                    onGoToImport={() => setActiveTab('students')}
+                  />
+                )}
 
-          {/* Main Content */}
-            <main
-              className={
-                activeTab === 'display'
-                  ? 'flex-1 min-h-0 overflow-hidden'
-                  : 'mx-auto max-w-7xl px-4 py-6 sm:px-6'
-              }
-            >
-              {activeTab === 'today' && (
-                <TodayAttendanceView
-                  data={todayData}
-                  loading={loadingToday}
-                  busyIds={busyIds}
-                  onMarkPresent={handleMarkPresent}
-                  onUnmarkPresent={handleUnmarkPresent}
-                  onOpenStudent={(id) => setSelectedStudentId(id)}
-                  onGoToImport={() => setActiveTab('students')}
-                />
-              )}
+                {activeTab === 'display' && <DisplayScreen />}
 
-              {activeTab === 'display' && <DisplayScreen />}
+                {activeTab === 'students' && (
+                  <StudentsManagerView
+                    onStudentsChanged={() => fetchToday(true)}
+                    onOpenStudent={(id) => setSelectedStudentId(id)}
+                    onNotify={notify}
+                  />
+                )}
+              </main>
 
-              {activeTab === 'students' && (
-                <StudentsManagerView
-                  onStudentsChanged={() => fetchToday(true)}
-                  onOpenStudent={(id) => setSelectedStudentId(id)}
-                  onNotify={notify}
-                />
-              )}
-            </main>
+              {/* Student Personal Calendar Modal */}
+              <StudentCalendarModal
+                studentId={selectedStudentId}
+                onClose={() => setSelectedStudentId(null)}
+              />
 
-            {/* Student Personal Calendar Modal */}
-            <StudentCalendarModal
-              studentId={selectedStudentId}
-              onClose={() => setSelectedStudentId(null)}
-            />
-
-            {/* Toast Notifications */}
-            <div className="pointer-events-none fixed bottom-4 left-4 z-50 flex flex-col gap-2">
-              {toasts.map((toast) => (
-                <div
-                  key={toast.id}
-                  className={`pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold shadow-lg ring-1 ${toast.type === 'success'
+              {/* Toast Notifications */}
+              <div className="pointer-events-none fixed bottom-4 left-4 z-50 flex flex-col gap-2">
+                {toasts.map((toast) => (
+                  <div
+                    key={toast.id}
+                    className={`pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold shadow-lg ring-1 ${toast.type === 'success'
                       ? 'bg-emerald-900 text-white ring-emerald-700'
                       : 'bg-rose-900 text-white ring-rose-700'
-                    }`}
-                >
-                  {toast.type === 'success' ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 text-rose-300" />
-                  )}
-                  <span>{toast.text}</span>
-                </div>
-              ))}
+                      }`}
+                  >
+                    {toast.type === 'success' ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-rose-300" />
+                    )}
+                    <span>{toast.text}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-          );
+            );
 }
 
-          export default App;
+            export default App;
 
