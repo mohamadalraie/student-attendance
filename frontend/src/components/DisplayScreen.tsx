@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { PeriodStatsResponse, PeriodStudentStat } from '../types';
+import { AttendanceTrendChart } from './AttendanceTrendChart';
 import { StreakFlameBadge } from './StreakFlameBadge';
 
 /** Animated counter with smooth roll-up */
@@ -315,7 +316,7 @@ export function DisplayScreen() {
       : 0;
 
   const counterCardClass =
-    'relative flex flex-1 min-h-[120px] flex-col items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600/50 via-blue-800/55 to-sky-900/60 px-4 py-2.5 text-center shadow-2xl transition-all duration-500 ' +
+    'relative flex flex-1 min-h-[100px] flex-col items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600/50 via-blue-800/55 to-sky-900/60 px-4 py-2 text-center shadow-2xl transition-all duration-500 ' +
     (pulseKey > 0
       ? 'ring-2 ring-cyan-300/70 shadow-[0_0_45px_rgba(56,189,248,0.35)]'
       : 'ring-1 ring-sky-400/30');
@@ -419,73 +420,74 @@ export function DisplayScreen() {
             </div>
           </div>
 
-          {/* 2. Featured Full-Width Card: Total Attendances Across Entire Period */}
-          <div className="shrink-0 rounded-2xl border border-sky-400/35 bg-gradient-to-l from-sky-500/25 via-blue-700/35 to-blue-900/45 px-3.5 py-2.5 shadow-lg">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-lg bg-sky-400/20 p-1.5 text-sky-300">
-                    <Activity className="h-4 w-4" />
-                  </span>
-                  <h3 className="text-xs font-bold text-white xl:text-sm">
-                    إجمالي حضورات جميع الطلاب خلال الفترة
-                  </h3>
+            {/* 2. Featured Full-Width Card: Total Attendances Across Entire Period + Daily Curve */}
+            <div className="shrink-0 rounded-2xl border border-sky-400/35 bg-gradient-to-l from-sky-500/25 via-blue-700/35 to-blue-900/45 px-3.5 py-2 shadow-lg">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-lg bg-sky-400/20 p-1.5 text-sky-300">
+                      <Activity className="h-4 w-4" />
+                    </span>
+                    <h3 className="text-xs font-bold text-white xl:text-sm">
+                      إجمالي حضورات جميع الطلاب خلال الفترة
+                    </h3>
+                  </div>
+                  <p className="mt-0.5 text-[10px] text-sky-200/70">
+                    مجموع عمليات الحضور المسجّلة منذ بداية الفترة ({stats.periodDays}{' '}
+                    يوم)
+                  </p>
                 </div>
-                <p className="mt-0.5 text-[10px] text-sky-200/70">
-                  مجموع عمليات الحضور المسجّلة منذ بداية الفترة ({stats.periodDays}{' '}
-                  يوم)
-                </p>
-              </div>
-              <div className="shrink-0 text-left">
-                <div className="text-2xl font-black tabular-nums text-cyan-300 drop-shadow xl:text-3xl">
-                  <AnimatedNumber value={stats.totalRecordsInPeriod} />
+                <div className="shrink-0 text-left">
+                  <div className="text-2xl font-black tabular-nums text-cyan-300 drop-shadow xl:text-3xl">
+                    <AnimatedNumber value={stats.totalRecordsInPeriod} />
+                  </div>
                 </div>
               </div>
+              <AttendanceTrendChart data={stats.dailyTrend ?? []} />
             </div>
-          </div>
 
-          {/* 3. Clean 2x2 Secondary Stats Grid */}
-          <div className="grid shrink-0 grid-cols-2 gap-2">
-            <StatCard
-              icon={<Users className="h-3.5 w-3.5" />}
-              label="الطلاب المشاركون"
-              value={stats.studentsWhoAttendedCount.toLocaleString('ar-SA')}
-              sub={
-                'من أصل ' +
-                stats.totalStudents +
-                ' طالب (' +
-                stats.participationRate +
-                '%)'
-              }
-              accentClass="bg-sky-400/15 text-sky-300"
-            />
-            <StatCard
-              icon={<TrendingUp className="h-3.5 w-3.5" />}
-              label="متوسط الحضور اليومي"
-              value={stats.avgDailyAttendance.toLocaleString('ar-SA')}
-              sub="طالب في اليوم الواحد"
-              accentClass="bg-cyan-400/15 text-cyan-300"
-            />
-            <StatCard
-              icon={<Flame className="h-3.5 w-3.5" />}
-              label="أعلى حضور يومي"
-              value={(stats.bestDay?.count ?? 0).toLocaleString('ar-SA')}
-              sub={
-                stats.bestDay
-                  ? 'طالب بتاريخ ' + stats.bestDay.date
-                  : 'لا توجد سجلات بعد'
-              }
-              accentClass="bg-amber-400/15 text-amber-300"
-            />
-            <StatCard
-              icon={<Award className="h-3.5 w-3.5" />}
-              label="المواظبون طوال الفترة"
-              value={stats.perfectAttendanceCount.toLocaleString('ar-SA')}
-              sub="طالب بنسبة ١٠٠٪ • اضغط للعرض"
-              accentClass="bg-emerald-400/15 text-emerald-300"
-              onClick={() => setShowCommittedModal(true)}
-            />
-          </div>
+            {/* 3. Clean 2x2 Secondary Stats Grid */}
+            <div className="grid shrink-0 grid-cols-2 gap-2">
+              <StatCard
+                icon={<Users className="h-3.5 w-3.5" />}
+                label="الطلاب المشاركون"
+                value={stats.studentsWhoAttendedCount.toLocaleString('ar-SA')}
+                sub={
+                  'من أصل ' +
+                  stats.totalStudents +
+                  ' طالب (' +
+                  stats.participationRate +
+                  '%)'
+                }
+                accentClass="bg-sky-400/15 text-sky-300"
+              />
+              <StatCard
+                icon={<TrendingUp className="h-3.5 w-3.5" />}
+                label="متوسط الحضور اليومي"
+                value={stats.avgDailyAttendance.toLocaleString('ar-SA')}
+                sub="طالب في اليوم الواحد"
+                accentClass="bg-cyan-400/15 text-cyan-300"
+              />
+              <StatCard
+                icon={<Flame className="h-3.5 w-3.5" />}
+                label="أعلى حضور يومي"
+                value={(stats.bestDay?.count ?? 0).toLocaleString('ar-SA')}
+                sub={
+                  stats.bestDay
+                    ? 'طالب بتاريخ ' + stats.bestDay.date
+                    : 'لا توجد سجلات بعد'
+                }
+                accentClass="bg-amber-400/15 text-amber-300"
+              />
+              <StatCard
+                icon={<Award className="h-3.5 w-3.5" />}
+                label="المواظبون طوال الفترة"
+                value={stats.perfectAttendanceCount.toLocaleString('ar-SA')}
+                sub="طالب بنسبة ١٠٠٪ • اضغط للعرض"
+                accentClass="bg-emerald-400/15 text-emerald-300"
+                onClick={() => setShowCommittedModal(true)}
+              />
+            </div>
         </aside>
 
         {/* ─── STUDENT LIST COLUMN (~58% width, Continuous Infinite Marquee) ─── */}

@@ -139,6 +139,11 @@ export interface PeriodStudentStat {
   streak?: number;
 }
 
+export interface DailyTrendPoint {
+  date: string;
+  count: number;
+}
+
 export interface PeriodStatsResponse {
   periodStartDate: string;
   periodEndDate: string;
@@ -156,6 +161,7 @@ export interface PeriodStatsResponse {
   periodAttendanceRate: number;
   perfectAttendanceCount: number;
   bestDay: { date: string; count: number } | null;
+  dailyTrend?: DailyTrendPoint[];
   students: PeriodStudentStat[];
 }
 

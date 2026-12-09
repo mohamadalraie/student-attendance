@@ -3,6 +3,7 @@ import {
   computeCurrentStreaks,
   getConfiguredTimezone,
   getTodayDateString,
+  shiftDateString,
 } from '../common/date.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -101,6 +102,16 @@ export class StatsService {
       }
     }
 
+    const dailyTrend: Array<{ date: string; count: number }> = [];
+    for (let i = 0; i < daysElapsed; i += 1) {
+      const date = shiftDateString(periodStartDate, i);
+      if (date > today || date > periodEndDate) break;
+      dailyTrend.push({
+        date,
+        count: dateCountMap.get(date) ?? 0,
+      });
+    }
+
     const studentsData = students.map((s) => ({
       id: s.id,
       name: s.name,
@@ -126,6 +137,7 @@ export class StatsService {
       periodAttendanceRate,
       perfectAttendanceCount,
       bestDay,
+      dailyTrend,
       students: studentsData,
     };
   }
