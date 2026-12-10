@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Award,
@@ -88,35 +88,35 @@ function ArabicFullDate({ dateStr }: { dateStr: string }) {
 }
 
 /** Student row in the auto-scrolling list */
-function StudentRow({
-  student,
-  maxDays,
-}: {
-  student: PeriodStudentStat;
-  maxDays: number;
-}) {
-  const pct =
-    maxDays > 0
-      ? Math.min(100, Math.round((student.daysInPeriod / maxDays) * 100))
-      : 0;
-  const initials = student.name
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('');
+  const StudentRow = memo(function StudentRow({
+    student,
+    maxDays,
+  }: {
+    student: PeriodStudentStat;
+    maxDays: number;
+  }) {
+    const pct =
+      maxDays > 0
+        ? Math.min(100, Math.round((student.daysInPeriod / maxDays) * 100))
+        : 0;
+    const initials = student.name
+      .split(' ')
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join('');
 
-  const rowClass = student.presentToday
-    ? 'flex items-center gap-3 rounded-xl px-3.5 py-2 transition-colors bg-emerald-500/15 ring-1 ring-emerald-400/35'
-    : 'flex items-center gap-3 rounded-xl px-3.5 py-2 transition-colors bg-blue-900/25 ring-1 ring-sky-300/10';
+    const rowClass = student.presentToday
+    ? 'flex items-center gap-3 rounded-xl px-3.5 py-2 bg-emerald-500/15 ring-1 ring-emerald-400/35'
+    : 'flex items-center gap-3 rounded-xl px-3.5 py-2 bg-blue-900/25 ring-1 ring-sky-300/10';
 
   const avatarClass = student.presentToday
     ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-xs font-bold text-white shadow-sm'
     : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-blue-600 text-xs font-bold text-white shadow-sm';
 
   const barClass =
-    pct >= 75
-      ? 'h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-700'
-      : 'h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-500 transition-all duration-700';
+  pct >= 75
+      ? 'h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400'
+      : 'h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-500';
 
   const badgeClass = student.presentToday
     ? 'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/30'
@@ -125,32 +125,32 @@ function StudentRow({
   const barWidth = Math.max(pct, student.daysInPeriod > 0 ? 8 : 0) + '%';
 
   return (
-    <div className={rowClass}>
-      <div className={avatarClass}>{initials}</div>
+  <div className={rowClass}>
+    <div className={avatarClass}>{initials}</div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-semibold text-white">
-            {student.name}
-          </p>
-          <StreakFlameBadge streak={student.streak} />
-        </div>
-        <div className="mt-1 flex items-center gap-2">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-            <div className={barClass} style={{ width: barWidth }} />
-          </div>
-          <span className="shrink-0 text-xs font-medium text-sky-200/75">
-            {student.daysInPeriod} يوم
-          </span>
-        </div>
+    <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-2">
+        <p className="truncate text-sm font-semibold text-white">
+          {student.name}
+        </p>
+        <StreakFlameBadge streak={student.streak} />
       </div>
-
-      <div className={badgeClass}>
-        {student.presentToday ? '✓ حاضر' : 'لم يحضر'}
+      <div className="mt-1 flex items-center gap-2">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+          <div className={barClass} style={{ width: barWidth }} />
+        </div>
+        <span className="shrink-0 text-xs font-medium text-sky-200/75">
+          {student.daysInPeriod} يوم
+        </span>
       </div>
     </div>
-  );
-}
+
+    <div className={badgeClass}>
+      {student.presentToday ? '✓ حاضر' : 'لم يحضر'}
+    </div>
+  </div>
+);
+});
 
 /** Compact Stat Card for 2x2 grid — guaranteed full visibility in 16:9 viewports */
 function StatCard({
@@ -424,204 +424,204 @@ export function DisplayScreen() {
           </div>
 
           {/* 2. Featured Full-Width Card: Total Attendances Across Entire Period + Daily Curve */}
-          <div className="flex flex-1 min-h-0 flex-col justify-center rounded-2xl border border-sky-400/35 bg-gradient-to-l from-sky-500/25 via-blue-700/35 to-blue-900/45 px-3.5 py-2 shadow-lg">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-lg bg-sky-400/20 p-1.5 text-sky-300">
-                    <Activity className="h-4 w-4" />
-                  </span>
-                  <h3 className="text-xs font-bold text-white xl:text-sm">
-                    إجمالي حضورات جميع الطلاب خلال الفترة
-                  </h3>
+              <div className="flex flex-1 min-h-0 flex-col rounded-2xl border border-sky-400/35 bg-gradient-to-l from-sky-500/25 via-blue-700/35 to-blue-900/45 px-3.5 py-2.5 shadow-lg">
+                <div className="flex shrink-0 items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-lg bg-sky-400/20 p-1.5 text-sky-300">
+                        <Activity className="h-4 w-4" />
+                      </span>
+                      <h3 className="text-xs font-bold text-white xl:text-sm">
+                        إجمالي حضورات جميع الطلاب خلال الفترة
+                      </h3>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-sky-200/70">
+                      مجموع عمليات الحضور المسجّلة منذ بداية الفترة ({stats.periodDays}{' '}
+                      يوم)
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-left">
+                    <div className="text-2xl font-black tabular-nums text-cyan-300 drop-shadow xl:text-3xl">
+                      <AnimatedNumber value={stats.totalRecordsInPeriod} />
+                    </div>
+                  </div>
                 </div>
-                <p className="mt-0.5 text-[10px] text-sky-200/70">
-                  مجموع عمليات الحضور المسجّلة منذ بداية الفترة ({stats.periodDays}{' '}
-                  يوم)
-                </p>
+                <AttendanceTrendChart data={stats.dailyTrend ?? []} />
               </div>
-              <div className="shrink-0 text-left">
-                <div className="text-2xl font-black tabular-nums text-cyan-300 drop-shadow xl:text-3xl">
-                  <AnimatedNumber value={stats.totalRecordsInPeriod} />
+
+              {/* 3. Clean 2x2 Secondary Stats Grid */}
+              <div className="grid shrink-0 grid-cols-2 gap-2">
+                <StatCard
+                  icon={<Users className="h-3.5 w-3.5" />}
+                  label="الطلاب المشاركون"
+                  value={stats.studentsWhoAttendedCount.toLocaleString('ar-SA')}
+                  sub={
+                    'من أصل ' +
+                    stats.totalStudents +
+                    ' طالب (' +
+                    stats.participationRate +
+                    '%)'
+                  }
+                  accentClass="bg-sky-400/15 text-sky-300"
+                />
+                <StatCard
+                  icon={<TrendingUp className="h-3.5 w-3.5" />}
+                  label="متوسط الحضور اليومي"
+                  value={stats.avgDailyAttendance.toLocaleString('ar-SA')}
+                  sub="طالب في اليوم الواحد"
+                  accentClass="bg-cyan-400/15 text-cyan-300"
+                />
+                <StatCard
+                  icon={<Flame className="h-3.5 w-3.5" />}
+                  label="أعلى حضور يومي"
+                  value={(stats.bestDay?.count ?? 0).toLocaleString('ar-SA')}
+                  sub={
+                    stats.bestDay
+                      ? 'طالب بتاريخ ' + stats.bestDay.date
+                      : 'لا توجد سجلات بعد'
+                  }
+                  accentClass="bg-amber-400/15 text-amber-300"
+                />
+                <StatCard
+                  icon={<Award className="h-3.5 w-3.5" />}
+                  label="المواظبون طوال الفترة"
+                  value={stats.perfectAttendanceCount.toLocaleString('ar-SA')}
+                  sub="طالب بنسبة ١٠٠٪ • اضغط للعرض"
+                  accentClass="bg-emerald-400/15 text-emerald-300"
+                  onClick={() => setShowCommittedModal(true)}
+                />
+              </div>
+            </aside>
+
+            {/* ─── STUDENT LIST COLUMN (~58% width, Continuous Infinite Marquee) ─── */}
+            <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl bg-blue-950/45 ring-1 ring-sky-300/15 backdrop-blur-sm lg:col-span-7">
+              <div className="flex shrink-0 items-center justify-between border-b border-sky-300/15 px-5 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <UserCheck2 className="h-5 w-5 text-sky-300" />
+                  <h2 className="text-base font-bold text-white">قائمة الطلاب</h2>
                 </div>
+                <span className="rounded-full bg-sky-500/20 px-3 py-0.5 text-xs font-bold text-sky-200 ring-1 ring-sky-400/25">
+                  {stats.totalStudents} طالب
+                </span>
               </div>
-            </div>
-            <AttendanceTrendChart data={stats.dailyTrend ?? []} />
-          </div>
 
-          {/* 3. Clean 2x2 Secondary Stats Grid */}
-          <div className="grid shrink-0 grid-cols-2 gap-2">
-            <StatCard
-              icon={<Users className="h-3.5 w-3.5" />}
-              label="الطلاب المشاركون"
-              value={stats.studentsWhoAttendedCount.toLocaleString('ar-SA')}
-              sub={
-                'من أصل ' +
-                stats.totalStudents +
-                ' طالب (' +
-                stats.participationRate +
-                '%)'
-              }
-              accentClass="bg-sky-400/15 text-sky-300"
-            />
-            <StatCard
-              icon={<TrendingUp className="h-3.5 w-3.5" />}
-              label="متوسط الحضور اليومي"
-              value={stats.avgDailyAttendance.toLocaleString('ar-SA')}
-              sub="طالب في اليوم الواحد"
-              accentClass="bg-cyan-400/15 text-cyan-300"
-            />
-            <StatCard
-              icon={<Flame className="h-3.5 w-3.5" />}
-              label="أعلى حضور يومي"
-              value={(stats.bestDay?.count ?? 0).toLocaleString('ar-SA')}
-              sub={
-                stats.bestDay
-                  ? 'طالب بتاريخ ' + stats.bestDay.date
-                  : 'لا توجد سجلات بعد'
-              }
-              accentClass="bg-amber-400/15 text-amber-300"
-            />
-            <StatCard
-              icon={<Award className="h-3.5 w-3.5" />}
-              label="المواظبون طوال الفترة"
-              value={stats.perfectAttendanceCount.toLocaleString('ar-SA')}
-              sub="طالب بنسبة ١٠٠٪ • اضغط للعرض"
-              accentClass="bg-emerald-400/15 text-emerald-300"
-              onClick={() => setShowCommittedModal(true)}
-            />
-          </div>
-        </aside>
+              {/* Viewport for auto-scrolling list */}
+              <div
+                ref={viewportRef}
+                className="relative flex-1 min-h-0 overflow-hidden px-4 py-2"
+              >
+                {stats.students.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-sm text-sky-200/50">
+                    لا يوجد طلاب مسجلون بعد
+                  </div>
+                ) : (
+                  <div ref={trackRef} className="will-change-transform">
+                    <div ref={singleListRef} className="space-y-2 pb-2">
+                      {stats.students.map((student) => (
+                        <StudentRow
+                          key={student.id}
+                          student={student}
+                          maxDays={maxDays}
+                        />
+                      ))}
+                    </div>
 
-        {/* ─── STUDENT LIST COLUMN (~58% width, Continuous Infinite Marquee) ─── */}
-        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl bg-blue-950/45 ring-1 ring-sky-300/15 backdrop-blur-sm lg:col-span-7">
-          <div className="flex shrink-0 items-center justify-between border-b border-sky-300/15 px-5 py-2.5">
-            <div className="flex items-center gap-2.5">
-              <UserCheck2 className="h-5 w-5 text-sky-300" />
-              <h2 className="text-base font-bold text-white">قائمة الطلاب</h2>
-            </div>
-            <span className="rounded-full bg-sky-500/20 px-3 py-0.5 text-xs font-bold text-sky-200 ring-1 ring-sky-400/25">
-              {stats.totalStudents} طالب
-            </span>
-          </div>
-
-          {/* Viewport for auto-scrolling list */}
-          <div
-            ref={viewportRef}
-            className="relative flex-1 min-h-0 overflow-hidden px-4 py-2"
-          >
-            {stats.students.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-sky-200/50">
-                لا يوجد طلاب مسجلون بعد
-              </div>
-            ) : (
-              <div ref={trackRef} className="will-change-transform">
-                <div ref={singleListRef} className="space-y-2 pb-2">
-                  {stats.students.map((student) => (
-                    <StudentRow
-                      key={student.id}
-                      student={student}
-                      maxDays={maxDays}
-                    />
-                  ))}
-                </div>
-
-                {shouldScroll && (
-                  <div className="space-y-2 pb-2" aria-hidden="true">
-                    {stats.students.map((student) => (
-                      <StudentRow
-                        key={'dup-' + student.id}
-                        student={student}
-                        maxDays={maxDays}
-                      />
-                    ))}
+                    {shouldScroll && (
+                      <div className="space-y-2 pb-2" aria-hidden="true">
+                        {stats.students.map((student) => (
+                          <StudentRow
+                            key={'dup-' + student.id}
+                            student={student}
+                            maxDays={maxDays}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
+            </section>
           </div>
-        </section>
-      </div>
 
-      {/* Committed Students Modal */}
-      {showCommittedModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
-          onClick={() => setShowCommittedModal(false)}
-        >
-          <div
-            className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-sky-400/30 bg-slate-900 text-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-sky-300/15 bg-blue-950/60 px-5 py-4">
-              <div className="flex items-center gap-2.5">
-                <span className="rounded-xl bg-emerald-400/15 p-2 text-emerald-300">
-                  <Award className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="text-base font-bold text-white">
-                    الطلاب المواظبون طوال الفترة
-                  </h3>
-                  <p className="text-xs text-sky-200/70">
-                    حضور كامل ({stats.daysElapsed} من أصل {stats.daysElapsed} يوم منقضٍ)
-                  </p>
+          {/* Committed Students Modal */}
+          {showCommittedModal && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+              onClick={() => setShowCommittedModal(false)}
+            >
+              <div
+                className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-sky-400/30 bg-slate-900 text-white shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between border-b border-sky-300/15 bg-blue-950/60 px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="rounded-xl bg-emerald-400/15 p-2 text-emerald-300">
+                      <Award className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <h3 className="text-base font-bold text-white">
+                        الطلاب المواظبون طوال الفترة
+                      </h3>
+                      <p className="text-xs text-sky-200/70">
+                        حضور كامل ({stats.daysElapsed} من أصل {stats.daysElapsed} يوم منقضٍ)
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowCommittedModal(false)}
+                    className="rounded-xl bg-white/10 p-1.5 text-sky-200 transition hover:bg-white/20 hover:text-white"
+                    aria-label="إغلاق"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4">
+                  {(() => {
+                    const committed =
+                      stats.daysElapsed > 0
+                        ? stats.students.filter(
+                          (s) => s.daysInPeriod >= stats.daysElapsed,
+                        )
+                        : [];
+
+                    if (committed.length === 0) {
+                      return (
+                        <div className="py-10 text-center text-sm text-sky-200/60">
+                          لا يوجد طلاب بنسبة حضور ١٠٠٪ حتى الآن.
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-2">
+                        {committed.map((student, idx) => (
+                          <div
+                            key={student.id}
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-2.5"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-xs font-bold text-emerald-300">
+                                {idx + 1}
+                              </span>
+                              <span className="truncate text-sm font-semibold text-white">
+                                {student.name}
+                              </span>
+                              <StreakFlameBadge streak={student.streak} compact />
+                            </div>
+                            <span className="shrink-0 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
+                              {student.daysInPeriod} يوم
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCommittedModal(false)}
-                className="rounded-xl bg-white/10 p-1.5 text-sky-200 transition hover:bg-white/20 hover:text-white"
-                aria-label="إغلاق"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
-
-            <div className="flex-1 overflow-y-auto p-4">
-              {(() => {
-                const committed =
-                  stats.daysElapsed > 0
-                    ? stats.students.filter(
-                      (s) => s.daysInPeriod >= stats.daysElapsed,
-                    )
-                    : [];
-
-                if (committed.length === 0) {
-                  return (
-                    <div className="py-10 text-center text-sm text-sky-200/60">
-                      لا يوجد طلاب بنسبة حضور ١٠٠٪ حتى الآن.
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="space-y-2">
-                    {committed.map((student, idx) => (
-                      <div
-                        key={student.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-xs font-bold text-emerald-300">
-                            {idx + 1}
-                          </span>
-                          <span className="truncate text-sm font-semibold text-white">
-                            {student.name}
-                          </span>
-                          <StreakFlameBadge streak={student.streak} compact />
-                        </div>
-                        <span className="shrink-0 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
-                          {student.daysInPeriod} يوم
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+          )}
+      </div>
+      );
 }
