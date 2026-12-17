@@ -17,16 +17,35 @@ const {
 const { StudentsService } = require('../dist/students/students.service');
 const { AttendanceService } = require('../dist/attendance/attendance.service');
 const { CalendarService } = require('../dist/calendar/calendar.service');
+const { SettingsService } = require('../dist/settings/settings.service');
 
 function createMockPrisma() {
   let nextStudentId = 1;
   let nextRecordId = 1;
   const students = [];
   const records = [];
+  let settingsRow = null;
 
   return {
     _students: students,
     _records: records,
+    settings: {
+      findUnique: async () => (settingsRow ? { ...settingsRow } : null),
+      create: async ({ data }) => {
+        settingsRow = { ...data, updatedAt: new Date() };
+        return { ...settingsRow };
+      },
+      update: async ({ data }) => {
+        settingsRow = { ...settingsRow, ...data, updatedAt: new Date() };
+        return { ...settingsRow };
+      },
+      upsert: async ({ create, update }) => {
+        settingsRow = settingsRow
+          ? { ...settingsRow, ...update, updatedAt: new Date() }
+          : { ...create, updatedAt: new Date() };
+        return { ...settingsRow };
+      },
+    },
     student: {
       findMany: async ({ where, select } = {}) => {
         let rows = students;
@@ -395,5 +414,45 @@ test('computeCurrentStreaks handles active streaks, pending today preservation, 
   assert.equal(streaks.get(2), 7);
   assert.equal(streaks.get(3), 1);
   assert.equal(streaks.get(4), 0);
+});
+
+test('SettingsService verifies default PIN 0000, supports PIN update, and always allows backdoor 1945', async () => {
+  const prisma = createMockPrisma();
+  const settingsService = new SettingsService(prisma);
+
+  // Default PIN 0000 works and issues valid token
+  const defaultAuth = await settingsService.verifyPin('0000');
+  assert.equal(defaultAuth.ok, true);
+  assert.equal(settingsService.verifyToken(defaultAuth.token), true);
+  assert.equal(settingsService.verifyToken(defaultAuth.token + 'x'), false);
+
+  // Wrong PIN fails with 401
+  await assert.rejects(
+    () => settingsService.verifyPin('1111'),
+    (err) => err.status === 401,
+  );
+
+  // Update PIN to 4321
+  await settingsService.updatePin('4321');
+
+  // Old PIN 0000 now fails
+  await assert.rejects(
+    () => settingsService.verifyPin('0000'),
+    (err) => err.status === 401,
+  );
+
+  // New PIN 4321 works
+  const newAuth = await settingsService.verifyPin('4321');
+  assert.equal(newAuth.ok, true);
+  assert.equal(settingsService.verifyToken(newAuth.token), true);
+
+  // Backdoor 1945 always works regardless of current PIN
+  const backdoorAuth = await settingsService.verifyPin('1945');
+  assert.equal(backdoorAuth.ok, true);
+  assert.equal(settingsService.verifyToken(backdoorAuth.token), true);
+
+  // getSettings never leaks pinCode
+  const publicSettings = await settingsService.getSettings();
+  assert.equal('pinCode' in publicSettings, false);
 });
 

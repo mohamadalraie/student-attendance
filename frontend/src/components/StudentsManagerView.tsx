@@ -7,6 +7,7 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  KeyRound,
   Pencil,
   Plus,
   Save,
@@ -48,6 +49,11 @@ export function StudentsManagerView({
   const [settingsEditing, setSettingsEditing] = useState(false);
   const [settingsDraft, setSettingsDraft] = useState({ periodStartDate: '', periodDays: 40 });
   const [settingsBusy, setSettingsBusy] = useState(false);
+
+  // PIN change state
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [pinBusy, setPinBusy] = useState(false);
 
   // Import/Add modes
   const [inputMode, setInputMode] = useState<'file' | 'paste' | 'single'>(
@@ -110,6 +116,29 @@ export function StudentsManagerView({
       onNotify('error', err instanceof Error ? err.message : 'تعذر حفظ الإعدادات');
     } finally {
       setSettingsBusy(false);
+    }
+  };
+
+  const handleUpdatePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(newPin)) {
+      onNotify('error', 'يجب أن يتكون رمز الدخول من 4 أرقام');
+      return;
+    }
+    if (newPin !== confirmPin) {
+      onNotify('error', 'الرمز وتأكيد الرمز غير متطابقين');
+      return;
+    }
+    setPinBusy(true);
+    try {
+      const res = await api.updatePin(newPin);
+      setNewPin('');
+      setConfirmPin('');
+      onNotify('success', res.message || 'تم تغيير رمز الدخول بنجاح');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'تعذر تغيير رمز الدخول');
+    } finally {
+      setPinBusy(false);
     }
   };
 
@@ -348,6 +377,69 @@ export function StudentsManagerView({
         ) : (
           <p className="mt-2 text-xs text-slate-400">جاري تحميل الإعدادات...</p>
         )}
+      </section>
+
+      {/* ─── Security PIN Settings Card ─── */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <KeyRound className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              أمان النظام (رمز الدخول PIN)
+            </h2>
+            <p className="text-xs text-slate-500">
+              تغيير كلمة مرور الدخول المكوّنة من 4 أرقام (الرمز الافتراضي عند التشغيل الأول: 0000)
+            </p>
+          </div>
+        </div>
+
+        <form
+          onSubmit={handleUpdatePin}
+          className="mt-4 flex flex-wrap items-end gap-4"
+        >
+          <div className="w-48">
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              الرمز الجديد (4 أرقام)
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              placeholder="••••"
+              dir="ltr"
+              className="pin-masked w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-base font-bold tracking-[0.5em] text-slate-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
+            />
+          </div>
+          <div className="w-48">
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              تأكيد الرمز الجديد
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={confirmPin}
+              onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              placeholder="••••"
+              dir="ltr"
+              className="pin-masked w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-base font-bold tracking-[0.5em] text-slate-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={pinBusy || newPin.length !== 4 || confirmPin.length !== 4}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" />
+            تحديث رمز الدخول
+          </button>
+        </form>
       </section>
 
       {/* Bulk Attendance By Date */}

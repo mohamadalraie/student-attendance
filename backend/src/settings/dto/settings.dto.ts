@@ -15,3 +15,19 @@ export class UpdateSettingsDto {
   periodDays: number;
 }
 
+export class VerifyPinDto {
+  @IsString()
+  @Matches(/^\d{4}$/, {
+    message: 'رمز الدخول يجب أن يتكون من 4 أرقام',
+  })
+  pin: string;
+}
+
+export class UpdatePinDto {
+  @IsString()
+  @Matches(/^\d{4}$/, {
+    message: 'رمز الدخول الجديد يجب أن يتكون من 4 أرقام',
+  })
+  newPin: string;
+}
+

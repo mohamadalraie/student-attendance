@@ -35,6 +35,7 @@ model Settings {
   id              Int      @id @default(1)
   periodStartDate String   @db.VarChar(10)
   periodDays      Int      @default(40)
+  pinCode         String   @default("0000") @db.VarChar(4)
   updatedAt       DateTime @updatedAt
 
   @@map("settings")

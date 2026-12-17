@@ -3,12 +3,20 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardCheck,
+  Lock,
   Monitor,
   Users,
 } from 'lucide-react';
-import { ApiError, api } from './api/client';
+import {
+  ApiError,
+  api,
+  getAuthToken,
+  onUnauthorized,
+  setAuthToken,
+} from './api/client';
 import almanshiahLogo from './assets/almanshiah-logo.png';
 import { DisplayScreen } from './components/DisplayScreen';
+import { PinLockScreen } from './components/PinLockScreen';
 import { StudentCalendarModal } from './components/StudentCalendarModal';
 import { StudentsManagerView } from './components/StudentsManagerView';
 import { TodayAttendanceView } from './components/TodayAttendanceView';
@@ -16,6 +24,7 @@ import { TodayAttendanceResponse } from './types';
 import { formatArabicDate } from './utils/arabic';
 
 type MainTab = 'today' | 'display' | 'students';
+type AuthState = 'checking' | 'locked' | 'unlocked';
 
 interface ToastMessage {
   id: number;
@@ -24,6 +33,9 @@ interface ToastMessage {
 }
 
 export function App() {
+  const [authState, setAuthState] = useState<AuthState>(() =>
+    getAuthToken() ? 'checking' : 'locked',
+  );
   const [activeTab, setActiveTab] = useState<MainTab>('today');
   const [todayData, setTodayData] = useState<TodayAttendanceResponse | null>(
     null,
@@ -66,11 +78,45 @@ export function App() {
   }, [notify]);
 
   useEffect(() => {
+    const unsubscribe = onUnauthorized(() => {
+      setAuthState('locked');
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (authState !== 'checking') return;
+    let alive = true;
+    api
+      .checkAuthStatus()
+      .then((res) => {
+        if (!alive) return;
+        if (res.authenticated) {
+          setAuthState('unlocked');
+        } else {
+          setAuthToken(null);
+          setAuthState('locked');
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          setAuthToken(null);
+          setAuthState('locked');
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [authState]);
+
+  useEffect(() => {
+    if (authState !== 'unlocked') return;
     fetchToday();
-  }, [fetchToday]);
+  }, [authState, fetchToday]);
 
   // Automatic day rollover polling every 30s + on window focus
   useEffect(() => {
+    if (authState !== 'unlocked') return;
     const onFocus = () => fetchToday(true);
     window.addEventListener('focus', onFocus);
     const interval = window.setInterval(() => fetchToday(true), 30_000);
@@ -78,7 +124,12 @@ export function App() {
       window.removeEventListener('focus', onFocus);
       window.clearInterval(interval);
     };
-  }, [fetchToday]);
+  }, [authState, fetchToday]);
+
+  const handleLock = () => {
+    setAuthToken(null);
+    setAuthState('locked');
+  };
 
   const handleMarkPresent = async (studentId: number) => {
     setBusyIds((prev) => new Set(prev).add(studentId));
@@ -172,6 +223,21 @@ export function App() {
   const currentTodayString =
     todayData?.date ?? new Date().toISOString().slice(0, 10);
 
+  if (authState === 'checking') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sky-200">
+        <div className="text-center">
+          <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-4 border-sky-400/20 border-t-sky-400" />
+          <p className="text-xs font-medium">جاري التحقق من الجلسة...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authState === 'locked') {
+    return <PinLockScreen onUnlocked={() => setAuthState('unlocked')} />;
+  }
+
   return (
     <div
       className={
@@ -243,15 +309,26 @@ export function App() {
             </button>
           </nav>
 
-          <div className="hidden items-center gap-2 sm:flex">
-            <img
-              src={almanshiahLogo}
-              alt="شعار مسجد المنشية"
-              className="h-7 w-auto object-contain"
-            />
-            <span className="text-xs font-bold text-slate-700">
-              مسجد المنشية
-            </span>
+          <div className="flex items-center gap-2.5">
+            <div className="hidden items-center gap-2 sm:flex">
+              <img
+                src={almanshiahLogo}
+                alt="شعار مسجد المنشية"
+                className="h-7 w-auto object-contain"
+              />
+              <span className="text-xs font-bold text-slate-700">
+                مسجد المنشية
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleLock}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+              title="قفل النظام برمز الدخول"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">قفل</span>
+            </button>
           </div>
         </div>
       </header>

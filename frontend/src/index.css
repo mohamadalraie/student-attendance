@@ -202,3 +202,23 @@
     transform-origin: center center;
     animation: halo-pulse 1.8s ease-in-out infinite;
   }
+
+  @keyframes pin-shake {
+    0%, 100% {
+      transform: translateX(0);
+    }
+    20%, 60% {
+      transform: translateX(-8px);
+    }
+    40%, 80% {
+      transform: translateX(8px);
+    }
+  }
+
+  .animate-pin-shake {
+    animation: pin-shake 0.38s ease-in-out;
+  }
+
+  .pin-masked {
+    -webkit-text-security: disc;
+  }

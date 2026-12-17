@@ -31,13 +31,47 @@ export class ApiError extends Error {
   }
 }
 
+const AUTH_TOKEN_KEY = 'attendance_pin_token';
+let onUnauthorizedCallback: (() => void) | null = null;
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null) {
+  try {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function onUnauthorized(cb: () => void) {
+  onUnauthorizedCallback = cb;
+  return () => {
+    if (onUnauthorizedCallback === cb) {
+      onUnauthorizedCallback = null;
+    }
+  };
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getAuthToken();
   const res = await fetch(url, {
     ...options,
     headers: {
       ...(options?.body instanceof FormData
         ? {}
         : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   });
@@ -53,6 +87,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
+    if (res.status === 401 && !url.startsWith('/api/auth/')) {
+      setAuthToken(null);
+      onUnauthorizedCallback?.();
+    }
     const rawMsg = data?.message;
     const msg = Array.isArray(rawMsg)
       ? rawMsg.join('، ')
@@ -231,6 +269,28 @@ export const api = {
     return request('/api/attendance/bulk/confirm', {
       method: 'POST',
       body: JSON.stringify(params),
+    });
+  },
+
+  async verifyPin(pin: string): Promise<{ ok: boolean; token: string }> {
+    const res = await request<{ ok: boolean; token: string }>('/api/auth/verify', {
+      method: 'POST',
+      body: JSON.stringify({ pin }),
+    });
+    if (res.token) {
+      setAuthToken(res.token);
+    }
+    return res;
+  },
+
+  checkAuthStatus(): Promise<{ authenticated: boolean }> {
+    return request('/api/auth/status');
+  },
+
+  updatePin(newPin: string): Promise<{ ok: boolean; message: string }> {
+    return request('/api/settings/pin', {
+      method: 'PATCH',
+      body: JSON.stringify({ newPin }),
     });
   },
 };
